@@ -1,0 +1,71 @@
+{
+ "storeInfo": {
+  "title": "Whisker Fields",
+  "author": "Aidan",
+  "description": "Cat logic puzzles with no guessing",
+  "file": "whisker-fields.unistore",
+  "url": "https://raw.githubusercontent.com/firelord02/whisker-fields/main/unistore/whisker-fields.unistore",
+  "sheet": "whisker-fields.t3x",
+  "sheetURL": "https://raw.githubusercontent.com/firelord02/whisker-fields/main/unistore/whisker-fields.t3x",
+  "bg_index": -1,
+  "bg_sheet": -1,
+  "revision": 1,
+  "version": 3
+ },
+ "storeContent": [
+  {
+   "info": {
+    "title": "Whisker Fields",
+    "author": "Aidan",
+    "version": "v1.0.0",
+    "category": [
+     "game"
+    ],
+    "console": [
+     "3DS"
+    ],
+    "description": "One cat for every color, row and column, and no two cats may touch. 150 levels, all solvable by logic.",
+    "license": "",
+    "icon_index": 0,
+    "sheet_index": 0,
+    "title_ids": [
+     1034869
+    ],
+    "llm_generation": "yes",
+    "last_updated": "2026-12-29 at 22:34 (UTC)",
+    "installed_files": [
+     "%3DSX%/whisker-fields.3dsx"
+    ],
+    "screenshots": []
+   },
+   "whisker-fields.cia": {
+    "size": "1056 KiB",
+    "script": [
+     {
+      "type": "downloadFile",
+      "file": "https://raw.githubusercontent.com/firelord02/whisker-fields/main/dist/whisker-fields.cia",
+      "output": "/whisker-fields.cia"
+     },
+     {
+      "type": "installCia",
+      "file": "/whisker-fields.cia"
+     },
+     {
+      "type": "deleteFile",
+      "file": "/whisker-fields.cia"
+     }
+    ]
+   },
+   "whisker-fields.3dsx": {
+    "size": "923 KiB",
+    "script": [
+     {
+      "type": "downloadFile",
+      "file": "https://raw.githubusercontent.com/firelord02/whisker-fields/main/dist/whisker-fields.3dsx",
+      "output": "%3DSX%/whisker-fields.3dsx"
+     }
+    ]
+   }
+  }
+ ]
+}

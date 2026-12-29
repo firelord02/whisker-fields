@@ -1,0 +1,34 @@
+# Whisker Fields
+
+A cat logic puzzle for the Nintendo 3DS. Every color, row and column gets exactly one cat, and no two cats may touch, not even at a corner. There are 150 levels in five difficulty groups, from 5x5 to 10x10. Each one has a single solution that you can reach by logic, without guessing.
+
+## Controls
+
+| Action | Touch | Buttons |
+|---|---|---|
+| Mark an X | Tap an empty cell, or swipe over several | D-pad, then A |
+| Place a cat | Double-tap | A twice, quickly |
+| Clear an X or a cat | Tap it | A |
+| Undo / Hint / Levels | Buttons on screen | B / X / START |
+
+A wrong cat costs one of three hearts. Options turn off hearts, automatic X marks and sound, or let a slow second tap place the cat too.
+
+## Install
+
+- `dist/whisker-fields.cia`: install with FBI. It appears on the HOME Menu.
+- `dist/whisker-fields.3dsx`: copy to `/3ds/` and open it from the Homebrew Launcher.
+
+Progress is saved in `/3ds/whisker-fields/` on the SD card. Sound needs the usual DSP firmware dump (Rosalina menu, Miscellaneous options, Dump DSP firmware).
+
+## Build
+
+Needs devkitARM with libctru, citro2d and tex3ds, plus makerom and bannertool for the CIA.
+
+    make cia      # 3dsx and cia
+    make test     # checks every level and the rules on a PC
+    make levels   # makes a new set of levels (takes about 90 seconds)
+    make art      # redraws the sprites
+
+## Credits
+
+Made for Aidan with Claude: code, levels and art are AI-generated. The font is Fredoka (SIL Open Font License, see `gfx/Fredoka-LICENSE.txt`).
