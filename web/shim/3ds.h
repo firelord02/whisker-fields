@@ -26,6 +26,7 @@ void aptHook(aptHookCookie *c, void (*fn)(APT_HookType, void *), void *arg);
 static inline void aptUnhook(aptHookCookie *c) { (void)c; }
 static inline bool aptMainLoop(void) { return true; }
 u64 osGetTime(void);
+#define svcGetSystemTick() ((u64)(rand()))
 static inline void gfxInitDefault(void) {}
 static inline void gfxExit(void) {}
 Result romfsInit(void);

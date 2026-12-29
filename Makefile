@@ -37,7 +37,7 @@ APP_DESCRIPTION	:=	Cat logic puzzles with no guessing
 APP_AUTHOR	:=	Aidan
 ICON		:=	app/icon.png
 VERSION_MAJOR	:=	1
-VERSION_MINOR	:=	0
+VERSION_MINOR	:=	1
 VERSION_MICRO	:=	0
 MAKEROM		?=	makerom
 BANNERTOOL	?=	bannertool
@@ -177,12 +177,12 @@ cia: all
 
 # These run on the PC.
 levels:
-	gcc -O2 tools/gen.c source/logic.c -o /tmp/whisker-gen && /tmp/whisker-gen > source/levels.c
+	python3 tools/levels.py
 art:
 	python3 tools/art.py
 	mkbcfnt -s 30 -o romfs/font.bcfnt gfx/Fredoka-SemiBold.ttf
 test:
-	gcc -g -fsanitize=address,undefined -Wall -Wextra tests/test.c source/logic.c source/game.c source/levels.c -o /tmp/whisker-test && /tmp/whisker-test
+	gcc -O2 -g -fsanitize=address,undefined -Wall -Wextra tests/test.c source/logic.c source/game.c source/make.c source/levels.c -o /tmp/whisker-test && /tmp/whisker-test
 
 #---------------------------------------------------------------------------------
 all: $(BUILD) $(GFXBUILD) $(DEPSDIR) $(ROMFS_T3XFILES) $(T3XHFILES)

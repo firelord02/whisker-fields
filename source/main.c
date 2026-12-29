@@ -8,30 +8,47 @@
 #include <sys/stat.h>
 #include "game.h"
 #include "levels.h"
+#include "make.h"
 #include "audio.h"
 #include "sprites.h"
 
 #define RGB(h) C2D_Color32((h) >> 16 & 255, (h) >> 8 & 255, (h) & 255, 255)
 #define RGBA(h, a) C2D_Color32((h) >> 16 & 255, (h) >> 8 & 255, (h) & 255, a)
-#define INK RGB(0x33241F)
-#define CREAM RGB(0xFFF4E3)
+#define INKHEX 0x5E3423
+#define INK RGB(INKHEX)
+#define CREAM RGB(0xFFF8EC)
+#define MINT RGB(0xBFE3DB)
 #define WHITE RGB(0xFFFFFF)
-#define ORANGE RGB(0xD9702B)
-#define TEAL RGB(0x2F8F83)
-#define RED RGB(0xD64545)
-#define SLATE RGB(0x6B7280)
+#define RUST RGB(0xB8482A)
+#define SOFT RGB(0x86604E)
+// button colors
+#define PINK RGB(0xF9B4C0)
+#define LEAF RGB(0x9BDDB0)
+#define BUTTER RGB(0xFFDF85)
+#define LILAC RGB(0xCFC0F5)
+#define PEACH RGB(0xFFC48C)
+#define ALERT RGB(0xF07F7F)
 
 static const char *TIER[NUM_TIERS] = {"Kitten", "House Cat", "Alley Cat", "Bobcat", "Tiger"};
-static const u32 TIERCOL[NUM_TIERS] = {0x5BAE6A, 0x3F9DB5, 0x6B78D6, 0xB065C9, 0xD9702B};
+static const u32 TIERCOL[NUM_TIERS] = {0x9BDDB0, 0x9FD6F2, 0xCFC0F5, 0xF9B4C0, 0xFFC48C};
+#define ENDLESSCOL 0xFFDF85
+#define PENALTY 30          // seconds added to an endless time per hint or wrong cat
+#define TOP_TIMES 5
 static const u32 REGCOL[MAXN] = {0xF28B82, 0xFBC46D, 0xFFF09A, 0xA8D672, 0x4DB6A4, 0x8FD8F2, 0x7F9DF0, 0xC49AEE, 0xF7AFD3, 0xC9B49C};
 static const int CELL[] = {44, 37, 32, 28, 25, 22};
 
-enum { SC_TITLE, SC_LEVELS, SC_GAME, SC_OPTIONS, SC_HELP };
+enum { SC_TITLE, SC_LEVELS, SC_GAME, SC_OPTIONS, SC_HELP, SC_ENDLESS, SC_MAKING };
 
 // ---- save data -------------------------------------------------------------
 #define SAVE_DIR "sdmc:/3ds/whisker-fields"
 #define SAVE_FILE SAVE_DIR "/save.dat"
 #define SAVE_TMP SAVE_DIR "/save.tmp"
+typedef struct {            // an unfinished board
+	u8 active, hearts, mistakes, hints;
+	float time;
+	u8 mark[MAXC];
+} Slot;
+typedef struct { u16 time; u8 mistakes, hints; } Score;
 typedef struct {
 	char magic[4];
 	u32 version;
@@ -39,32 +56,71 @@ typedef struct {
 	u8 stars[NUM_LEVELS];
 	u16 best[NUM_LEVELS];
 	s16 last;               // last level opened
-	u8 resume;              // 1 = the board below is an unfinished game
-	u8 gHearts, gMistakes, gHints;
-	float gTime;
-	u8 mark[MAXC];
+	Slot lv;                // unfinished level
+	Slot en;                // unfinished endless puzzle, described by reg and sol
+	char reg[MAXC + 1], sol[MAXN + 1];
+	Score top[TOP_TIMES];   // best endless times, fastest first; time 0 = empty
+	u32 solved, totalTime;  // endless totals
+	u16 lastTime;
 } Save;
 static Save sv;
+
+// Version 1 had 150 levels and one board.
+#define OLD_LEVELS 150
+typedef struct {
+	char magic[4];
+	u32 version;
+	u8 hearts, autoX, cycle, muted, stars[OLD_LEVELS];
+	u16 best[OLD_LEVELS];
+	s16 last;
+	u8 resume, gHearts, gMistakes, gHints;
+	float gTime;
+	u8 mark[MAXC];
+} SaveV1;
+static int newId(int old) { return old / 30 * PER_TIER + old % 30; }
 
 static void saveDefaults(void) {
 	memset(&sv, 0, sizeof sv);
 	memcpy(sv.magic, "WHSK", 4);
-	sv.version = 1;
+	sv.version = 2;
 	sv.hearts = sv.autoX = 1;
 }
+static bool endlessValid(void) {
+	int n = ENDLESS_N;
+	if (strnlen(sv.reg, sizeof sv.reg) != (size_t)(n * n) || strnlen(sv.sol, sizeof sv.sol) != (size_t)n) return false;
+	for (int i = 0; i < n * n; i++) if (sv.reg[i] < 'a' || sv.reg[i] >= 'a' + n) return false;
+	for (int i = 0; i < n; i++) if (sv.sol[i] < '0' || sv.sol[i] >= '0' + n) return false;
+	return true;
+}
 static void saveLoad(void) {
+	static union { Save now; SaveV1 v1; } b;
 	FILE *f = fopen(SAVE_FILE, "rb");
 	if (!f) f = fopen(SAVE_TMP, "rb"); // power was lost between the two steps of a save
-	bool ok = f && fread(&sv, sizeof sv, 1, f) == 1 && !memcmp(sv.magic, "WHSK", 4) && sv.version == 1
-		&& sv.last >= 0 && sv.last < NUM_LEVELS;
+	size_t got = f ? fread(&b, 1, sizeof b, f) : 0;
 	if (f) fclose(f);
-	if (!ok) saveDefaults();
+	saveDefaults();
+	if (got < 8 || memcmp(b.v1.magic, "WHSK", 4)) return;
+	if (b.v1.version == 2 && got == sizeof(Save) && b.now.last >= 0 && b.now.last < NUM_LEVELS) {
+		sv = b.now;
+		if (sv.en.active && !endlessValid()) sv.en.active = 0;
+	} else if (b.v1.version == 1 && got == sizeof(SaveV1) && b.v1.last >= 0 && b.v1.last < OLD_LEVELS) {
+		const SaveV1 *o = &b.v1;
+		sv.hearts = o->hearts; sv.autoX = o->autoX; sv.cycle = o->cycle; sv.muted = o->muted;
+		for (int i = 0; i < OLD_LEVELS; i++) { sv.stars[newId(i)] = o->stars[i]; sv.best[newId(i)] = o->best[i]; }
+		sv.last = newId(o->last);
+		sv.lv = (Slot){ .active = o->resume, .hearts = o->gHearts, .mistakes = o->gMistakes, .hints = o->gHints, .time = o->gTime };
+		memcpy(sv.lv.mark, o->mark, MAXC);
+	}
 }
 
 // ---- state -------------------------------------------------------------------
 static Game g;
 static Hint hint;
-static int screen, level, tierPage, selLevel, helpPage, curCell;
+static int screen, level, page, selLevel, helpPage, curCell;
+#define NUM_PAGES (NUM_LEVELS / PER_PAGE)
+static bool endless;        // the open board is an endless puzzle
+static Puzzle ePuz;
+static int newRank = -1;    // place of the time just set, or -1
 static bool useCursor;
 static double now, animAt, wrongAt, endAt, resetArm;
 static int animCell = -1;
@@ -80,13 +136,14 @@ static C2D_Font font;
 static C2D_TextBuf tbuf;
 
 static void saveWrite(void) {
-	bool touched = false;
-	for (int i = 0; g.p && i < MAXC; i++) touched |= g.mark[i] != M_NONE;
-	if (g.p) sv.resume = g.status == ST_PLAY && (touched || g.mistakes || g.hints);
-	if (g.p && sv.resume) {
-		sv.last = level;
-		sv.gHearts = g.hearts; sv.gMistakes = g.mistakes; sv.gHints = g.hints; sv.gTime = g.time;
-		memcpy(sv.mark, g.mark, MAXC);
+	if (g.p) {
+		Slot *s = endless ? &sv.en : &sv.lv;
+		bool touched = endless || g.mistakes || g.hints; // an endless puzzle is kept from the start
+		for (int i = 0; i < MAXC; i++) touched |= g.mark[i] != M_NONE;
+		s->active = g.status == ST_PLAY && touched;
+		s->hearts = g.hearts; s->mistakes = g.mistakes; s->hints = g.hints; s->time = g.time;
+		memcpy(s->mark, g.mark, MAXC);
+		if (!endless) sv.last = level;
 	}
 	mkdir("sdmc:/3ds", 0777);
 	mkdir(SAVE_DIR, 0777);
@@ -106,21 +163,42 @@ static void onApt(APT_HookType h, void *arg) {
 static void say(int cat, const char *s) { mood = cat; snprintf(msg, sizeof msg, "%s", s); }
 static Rules rules(void) { return (Rules){sv.hearts, sv.autoX, sv.cycle}; }
 
-static void openLevel(int i, bool resume) {
-	level = i;
-	gameStart(&g, &LEVELS[i], rules());
-	sv.last = i;
+static void openBoard(const Puzzle *p, bool isEndless, const Slot *resume) {
+	Rules r = rules();
+	if (isEndless) r.hearts = true; // keeps the times comparable
+	endless = isEndless;
+	gameStart(&g, p, r);
 	if (resume) {
-		g.hearts = sv.gHearts; g.mistakes = sv.gMistakes; g.hints = sv.gHints; g.time = sv.gTime;
+		g.hearts = resume->hearts; g.mistakes = resume->mistakes; g.hints = resume->hints; g.time = resume->time;
 		if (g.hearts < 1 || g.hearts > MAX_HEARTS) g.hearts = MAX_HEARTS;
-		memcpy(g.mark, sv.mark, MAXC);
+		memcpy(g.mark, resume->mark, MAXC);
 	}
 	hint.active = false;
-	animCell = -1; wrongAt = -9; endAt = 0; resetArm = -9; curCell = 0;
+	animCell = -1; wrongAt = -9; endAt = 0; resetArm = -9; curCell = 0; newRank = -1;
 	say(sprites_big_normal_idx, resume ? "Welcome back! Your board is just how you left it."
+		: endless ? "The clock is ticking! Hints and wrong cats each add 30 seconds."
 		: sv.cycle ? "Tap once for an X. Tap again to place a cat." : "Tap once for an X. Double-tap to place a cat.");
 	screen = SC_GAME;
 }
+static void openLevel(int i, bool resume) {
+	level = sv.last = i;
+	openBoard(&LEVELS[i], false, resume ? &sv.lv : NULL);
+}
+static void openEndless(void) {
+	ePuz = (Puzzle){ .n = ENDLESS_N, .tier = 4, .reg = sv.reg, .sol = sv.sol };
+	openBoard(&ePuz, true, &sv.en);
+}
+static void startMaking(void) {
+	g.p = NULL; sv.en.active = 0;
+	makeSeed(osGetTime() ^ (u64)sv.solved << 40 ^ svcGetSystemTick());
+	screen = SC_MAKING;
+}
+static void clearBoard(void) { // the endless clock keeps running, or Reset would erase a slow start
+	double t = g.time; int mi = g.mistakes, hi = g.hints;
+	gameReset(&g);
+	if (endless) { g.time = t; g.mistakes = mi; g.hints = hi; }
+}
+static int clock_(void) { return g.time + (endless ? PENALTY * (g.mistakes + g.hints) : 0); }
 
 // ---- drawing helpers -----------------------------------------------------------
 static float textW(const char *s, float sc) {
@@ -173,17 +251,17 @@ static bool button(float x, float y, float w, float h, u32 col, int icon, const 
 	panel(x, y + (held ? 1 : 0), w, h, 7, col);
 	float o = held ? 1 : 0;
 	if (icon >= 0) {
-		tinted(icon, x + w / 2, y + h / 2 - 8 + o, 1, WHITE);
-		text(x + w / 2, y + h / 2 + 3 + o, .5f, WHITE, 1, "%s", label);
-	} else text(x + w / 2, y + h / 2 - 9.5f + o, .62f, WHITE, 1, "%s", label);
+		tinted(icon, x + w / 2, y + h / 2 - 8 + o, 1, INK);
+		text(x + w / 2, y + h / 2 + 3 + o, .5f, INK, 1, "%s", label);
+	} else text(x + w / 2, y + h / 2 - 9.5f + o, .62f, INK, 1, "%s", label);
 	if (p) { useCursor = false; audioPlay(SND_CLICK); }
 	return p;
 }
-static void pawPattern(float w) {
-	for (int y = 0; y < 5; y++) for (int x = 0; x < 9; x++)
-		tinted(sprites_paw_idx, x * 56 + (y & 1 ? 28 : 0), y * 56 + 14, .7f, RGBA(0xE9CFA6, 90));
-	(void)w;
+static void dotPattern(float w) {
+	for (int y = 0; y < 7; y++) for (int x = 0; x * 40 < w + 40; x++)
+		tinted(sprites_dot_idx, x * 40 + (y & 1 ? 20 : 0), y * 40, 1, WHITE);
 }
+static void clockText(char *b, size_t n, int t) { snprintf(b, n, "%d:%02d", t / 60, t % 60); }
 static void bubble(float x, float y, float w, float h) {
 	panel(x, y, w, h, 12, WHITE);
 	C2D_DrawTriangle(x - 16, y + h / 2 + 10, INK, x + 1, y + h / 2 - 8, INK, x + 1, y + h / 2 + 12, INK, 0.5f);
@@ -192,27 +270,28 @@ static void bubble(float x, float y, float w, float h) {
 
 // ---- top screen ------------------------------------------------------------------
 static void drawTop(void) {
-	C2D_TargetClear(top, CREAM);
+	C2D_TargetClear(top, MINT);
 	C2D_SceneBegin(top);
-	pawPattern(400);
+	dotPattern(400);
 	float bob = sinf(now * 2.2f) * 2;
 	if (screen == SC_GAME) {
 		const Puzzle *p = g.p;
-		box(0, 0, 400, 36, RGB(TIERCOL[p->tier]));
+		box(0, 0, 400, 36, RGB(endless ? ENDLESSCOL : TIERCOL[p->tier]));
 		box(0, 36, 400, 2, INK);
-		text(12, 7, .75f, WHITE, 0, "%s %d", TIER[p->tier], level % PER_TIER + 1);
-		int t = g.time;
-		char b[16]; snprintf(b, sizeof b, "%d:%02d", t / 60, t % 60);
-		text(388 - textW(b, .75f), 7, .75f, WHITE, 0, "%s", b);
-		if (sv.hearts) for (int i = 0; i < MAX_HEARTS; i++) {
+		if (endless) text(12, 7, .75f, INK, 0, "Endless 10x10");
+		else text(12, 7, .75f, INK, 0, "%s %d", TIER[p->tier], level % PER_TIER + 1);
+		char b[16]; clockText(b, sizeof b, clock_());
+		text(388 - textW(b, .75f), 7, .75f, INK, 0, "%s", b);
+		if (g.rules.hearts) for (int i = 0; i < MAX_HEARTS; i++) {
 			sprite(i < g.hearts ? sprites_heart_idx : sprites_heart_off_idx, 28 + i * 34, 60, 1);
 		}
 		char c[24]; snprintf(c, sizeof c, "%d / %d cats", gameCats(&g), p->n);
 		text(388 - textW(c, .65f), 50, .65f, INK, 0, "%s", c);
-		sprite(mood, 72, 158 + bob, 1);
+		if (endless && (g.mistakes || g.hints)) text(196, 51, .55f, RUST, 1, "+%ds", PENALTY * (g.mistakes + g.hints));
+		sprite(mood, 76, 160 + bob, 1);
 		bubble(152, 92, 236, 126);
 		wrapped(164, 101, 214, .62f, INK, hint.active ? hint.text : msg);
-		if (hint.active) text(164, 194, .5f, TEAL, 0, "Press Hint again to do it.");
+		if (hint.active) text(164, 194, .5f, RUST, 0, "Press Hint again to do it.");
 	} else if (screen == SC_HELP) {
 		static const char *H[] = {
 			"Give every color exactly one cat. Every row and every column gets exactly one cat too.",
@@ -220,20 +299,49 @@ static void drawTop(void) {
 			"Tap: X    Double-tap: cat\nTap again: clear\nSwipe: many X marks\nD-pad + A works too.",
 			"A wrong cat costs a heart. You never have to guess, so look for the next sure step. Stuck? Tap Hint!"};
 		static const int M[] = {sprites_big_happy_idx, sprites_big_angry_idx, sprites_big_normal_idx, sprites_big_think_idx};
-		text(200, 14, .95f, ORANGE, 1, "How to play");
-		sprite(M[helpPage], 72, 138 + bob, 1);
+		text(200, 14, .95f, INK, 1, "How to play");
+		sprite(M[helpPage], 76, 140 + bob, 1);
 		bubble(152, 68, 236, 140);
 		wrapped(164, 78, 214, .65f, INK, H[helpPage]);
+	} else if (screen == SC_ENDLESS || screen == SC_MAKING) {
+		text(200, 8, .95f, INK, 1, "Endless 10x10");
+		if (screen == SC_MAKING) {
+			sprite(sprites_big_think_idx, 76, 146 + bob, 1);
+			bubble(152, 84, 236, 100);
+			wrapped(164, 96, 214, .65f, INK, "Let me draw you a brand new puzzle...");
+			return;
+		}
+		panel(16, 46, 226, 182, 12, CREAM);
+		text(129, 52, .65f, RUST, 1, "Best times");
+		for (int i = 0; i < TOP_TIMES; i++) {
+			const Score *s = &sv.top[i];
+			float y = 78 + i * 29;
+			if (i == newRank) rbox(22, y - 3, 214, 27, 6, BUTTER);
+			text(32, y, .65f, INK, 0, "%d.", i + 1);
+			if (!s->time) { text(62, y, .65f, SOFT, 0, "--:--"); continue; }
+			char b[16]; clockText(b, sizeof b, s->time);
+			text(62, y, .65f, INK, 0, "%s", b);
+			if (s->mistakes || s->hints) text(130, y + 4, .45f, SOFT, 0, "%d wrong, %d hints", s->mistakes, s->hints);
+			else text(130, y + 4, .45f, SOFT, 0, "purrfect");
+		}
+		sprite(sprites_mid_cream_idx, 322, 92 + bob, 1);
+		text(322, 140, .55f, INK, 1, "Solved: %lu", (unsigned long)sv.solved);
+		if (sv.solved) {
+			char a[16], l[16]; clockText(a, sizeof a, sv.totalTime / sv.solved); clockText(l, sizeof l, sv.lastTime);
+			text(322, 162, .55f, INK, 1, "Average: %s", a);
+			text(322, 184, .55f, INK, 1, "Last: %s", l);
+		}
 	} else {
 		int total = 0, done = 0;
 		for (int i = 0; i < NUM_LEVELS; i++) { total += sv.stars[i]; done += sv.stars[i] > 0; }
 		sprite(sprites_logo_idx, 200, 44, 1);
-		text(200, 68, .62f, ORANGE, 1, "One cat for every color");
-		sprite(sprites_mid_gray_idx, 70, 158 - bob, 1);
-		sprite(sprites_mid_black_idx, 330, 158 - bob, 1);
-		sprite(sprites_big_happy_idx, 200, 150 + bob, 1);
-		sprite(sprites_star_idx, 148, 224, .6f);
-		text(164, 215, .55f, INK, 0, "%d     %d / %d solved", total, done, NUM_LEVELS);
+		text(200, 70, .62f, INK, 1, "One cat for every color");
+		sprite(sprites_mid_gray_idx, 66, 164 - bob, 1);
+		sprite(sprites_mid_black_idx, 338, 164 - bob, 1);
+		sprite(sprites_big_happy_idx, 204, 151 + bob, 1);
+		rbox(128, 214, 148, 22, 10, CREAM);
+		sprite(sprites_star_idx, 144, 225, .55f);
+		text(158, 216, .55f, INK, 0, "%d     %d / %d solved", total, done, NUM_LEVELS);
 	}
 }
 
@@ -263,9 +371,20 @@ static void onEvent(int ev, int cell) {
 			break;
 		case EV_WON: {
 			animCell = cell; animAt = endAt = now; audioPlay(SND_WIN);
-			int s = gameStars(&g), t = g.time > 65535 ? 65535 : g.time;
+			int s = gameStars(&g), t = clock_() > 65535 ? 65535 : clock_() < 1 ? 1 : clock_();
+			if (endless) {
+				sv.solved++; sv.totalTime += t; sv.lastTime = t;
+				for (int i = 0; i < TOP_TIMES && newRank < 0; i++) if (!sv.top[i].time || t < sv.top[i].time) {
+					memmove(&sv.top[i + 1], &sv.top[i], sizeof(Score) * (TOP_TIMES - 1 - i));
+					sv.top[i] = (Score){t, g.mistakes, g.hints};
+					newRank = i;
+				}
+				say(sprites_big_happy_idx, newRank == 0 ? "A new best time! You're the cat's whiskers!" : newRank > 0 ? "Fast paws! That time made the top five." : "Solved! All ten cats are happy.");
+				saveWrite();
+				break;
+			}
 			if (s > sv.stars[level]) sv.stars[level] = s;
-			if (!sv.best[level] || t < sv.best[level]) sv.best[level] = t ? t : 1;
+			if (!sv.best[level] || t < sv.best[level]) sv.best[level] = t;
 			say(sprites_big_happy_idx, s == 3 ? "Purrfect! No mistakes and no help. All cats are happy." : "You did it! Every cat has its own place to nap.");
 			saveWrite();
 		}
@@ -288,14 +407,14 @@ static void doUndo(void) {
 }
 static void leaveGame(void) {
 	saveWrite();
-	tierPage = level / PER_TIER; selLevel = level % PER_TIER;
-	screen = SC_LEVELS;
+	page = level / PER_PAGE; selLevel = level % PER_PAGE;
+	screen = endless ? SC_ENDLESS : SC_LEVELS;
 }
 static void doReset(void) {
 	if (now - resetArm < 2.5) {
-		gameReset(&g);
+		clearBoard();
 		hint.active = false; resetArm = -9; animCell = -1;
-		say(sprites_big_normal_idx, "A fresh start, with all your hearts back.");
+		say(sprites_big_normal_idx, endless ? "All hearts are back, but the clock keeps going." : "A fresh start, with all your hearts back.");
 	} else resetArm = now;
 }
 
@@ -347,12 +466,12 @@ static void drawGame(void) {
 	for (int c = 0; c < n * n; c++) {
 		float x = X + c % n * cs, y = by + c / n * cs, cx = x + cs / 2.f, cy = y + cs / 2.f;
 		box(x, y, cs, cs, RGB(REGCOL[regOf(p, c)]));
-		box(x + cs - 1, y, 1, cs, RGBA(0x33241F, 60));
-		box(x, y + cs - 1, cs, 1, RGBA(0x33241F, 60));
+		box(x + cs - 1, y, 1, cs, RGBA(INKHEX, 70));
+		box(x, y + cs - 1, cs, 1, RGBA(INKHEX, 70));
 		if (hint.active) {
 			if (hint.elim[c]) box(x, y, cs, cs, RGBA(0xE02020, 150));
 			else if (hint.focus[c]) box(x, y, cs, cs, RGBA(0xFFFFFF, 90 + 60 * sinf(now * 6)));
-			else box(x, y, cs, cs, RGBA(0x33241F, 90));
+			else box(x, y, cs, cs, RGBA(INKHEX, 90));
 		}
 		if (g.mark[c] == M_CAT) {
 			float s = 1;
@@ -360,8 +479,8 @@ static void drawGame(void) {
 			float hop = g.status == ST_WON ? -fabsf(sinf((now - endAt) * 6 + c % n)) * cs * .15f : 0;
 			if (gameConflict(&g, c)) box(x + 1, y + 1, cs - 2, cs - 2, RGBA(0xE02020, 170));
 			sprite(base + regOf(p, c) % 4, cx, cy + hop, s);
-		} else if (g.mark[c] == M_X) tinted(base + 4, cx, cy, 1, g.wrongCell == c && g.mistakes ? RGB(0xC02222) : RGBA(0x33241F, 215));
-		else if (g.rules.autoX && gameCovered(&g, c)) tinted(base + 4, cx, cy, .7f, RGBA(0x33241F, 95));
+		} else if (g.mark[c] == M_X) tinted(base + 4, cx, cy, 1, g.wrongCell == c && g.mistakes ? RGB(0xC02222) : RGBA(INKHEX, 215));
+		else if (g.rules.autoX && gameCovered(&g, c)) tinted(base + 4, cx, cy, .7f, RGBA(INKHEX, 95));
 	}
 	for (int c = 0; c < n * n; c++) { // thick lines between regions
 		float x = X + c % n * cs, y = by + c / n * cs;
@@ -370,7 +489,7 @@ static void drawGame(void) {
 	}
 	if (hint.active && hint.cell >= 0) {
 		float x = X + hint.cell % n * cs, y = by + hint.cell / n * cs;
-		for (int i = 0; i < 2; i++) { box(x, y + i * (cs - 3), cs, 3, RED); box(x + i * (cs - 3), y, 3, cs, RED); }
+		for (int i = 0; i < 2; i++) { box(x, y + i * (cs - 3), cs, 3, RGB(0xD64545)); box(x + i * (cs - 3), y, 3, cs, RGB(0xD64545)); }
 	}
 	if (useCursor && g.status == ST_PLAY) {
 		float x = X + curCell % n * cs, y = by + curCell / n * cs;
@@ -379,24 +498,31 @@ static void drawGame(void) {
 	}
 
 	bool play = g.status == ST_PLAY;
-	if (button(246, 10, 66, 47, TEAL, sprites_i_undo_idx, "Undo") && play) doUndo();
-	if (button(246, 68, 66, 47, RGB(0xC98A12), sprites_i_bulb_idx, "Hint") && play) doHint();
+	if (button(246, 10, 66, 47, LEAF, sprites_i_undo_idx, "Undo") && play) doUndo();
+	if (button(246, 68, 66, 47, BUTTER, sprites_i_bulb_idx, "Hint") && play) doHint();
 	bool armed = now - resetArm < 2.5;
-	if (button(246, 126, 66, 47, armed ? RED : SLATE, sprites_i_reset_idx, armed ? "Sure?" : "Reset") && play) doReset();
-	if ((button(246, 184, 66, 47, INK, sprites_i_menu_idx, "Levels") || (kDown & KEY_START)) && play) { leaveGame(); return; }
+	if (button(246, 126, 66, 47, armed ? ALERT : LILAC, sprites_i_reset_idx, armed ? "Sure?" : "Reset") && play) doReset();
+	if ((button(246, 184, 66, 47, PINK, sprites_i_menu_idx, endless ? "Scores" : "Levels") || (kDown & KEY_START)) && play) { leaveGame(); return; }
 
 	if (!play && now - endAt > 1.1) {
 		bool won = g.status == ST_WON, more = level + 1 < NUM_LEVELS;
-		box(0, 0, 320, 240, RGBA(0x33241F, 120));
+		box(0, 0, 320, 240, RGBA(INKHEX, 120));
 		panel(40, 46, 240, 148, 14, CREAM);
-		text(160, 56, 1.0f, won ? TEAL : RED, 1, won ? "Solved!" : "Out of hearts");
-		if (won) for (int i = 0; i < 3; i++) {
+		text(160, 56, 1.0f, won ? INK : RUST, 1, won ? "Solved!" : "Out of hearts");
+		if (won && endless) {
+			char b[16]; clockText(b, sizeof b, clock_());
+			text(160, 90, .95f, RUST, 1, "%s", b);
+			text(160, 119, .5f, SOFT, 1, newRank == 0 ? "New best time!" : newRank > 0 ? "Number %d on your list" : "%d wrong, %d hints", newRank > 0 ? newRank + 1 : g.mistakes, g.hints);
+		} else if (won) for (int i = 0; i < 3; i++) {
 			sprite(i < gameStars(&g) ? sprites_star_idx : sprites_star_off_idx, 118 + i * 42, 110, 1);
-		} else sprite(sprites_mid_black_idx, 160, 114, .9f);
-		bool a = button(54, 144, 100, 38, won ? TEAL : ORANGE, -1, won ? (more ? "Next" : "Title") : "Try again");
-		bool b = button(166, 144, 100, 38, SLATE, -1, "Levels");
+		} else sprite(sprites_mid_sad_idx, 162, 112, 1);
+		bool a = button(54, 144, 100, 38, won ? LEAF : PEACH, -1, won ? (endless ? "New" : more ? "Next" : "Title") : "Try again");
+		bool b = button(166, 144, 100, 38, LILAC, -1, endless ? "Scores" : "Levels");
 		if (a || (kDown & KEY_A)) {
-			if (!won) openLevel(level, false);
+			if (!won) { // endless: same puzzle, and the clock goes on
+				if (endless) { clearBoard(); endAt = 0; animCell = -1; say(sprites_big_normal_idx, "Same puzzle, and the clock keeps going. You can do it!"); }
+				else openLevel(level, false);
+			} else if (endless) startMaking();
 			else if (more) openLevel(level + 1, false);
 			else screen = SC_TITLE;
 		} else if (b || (kDown & (KEY_B | KEY_START))) leaveGame();
@@ -405,42 +531,79 @@ static void drawGame(void) {
 
 // ---- menus ---------------------------------------------------------------------------
 static void drawTitle(void) {
-	pawPattern(320);
+	dotPattern(320);
 	int next = sv.last;
-	if (!sv.resume) for (int i = 0; i < NUM_LEVELS && sv.stars[next]; i++) next = (next + 1) % NUM_LEVELS;
+	if (!sv.lv.active) for (int i = 0; i < NUM_LEVELS && sv.stars[next]; i++) next = (next + 1) % NUM_LEVELS;
 	char b[48];
-	snprintf(b, sizeof b, "%s: %s %d", sv.resume ? "Continue" : "Play", TIER[next / PER_TIER], next % PER_TIER + 1);
-	bool a = button(40, 24, 240, 50, ORANGE, -1, b) || (kDown & (KEY_A | KEY_START));
-	bool lv = button(40, 88, 240, 40, TEAL, -1, "Choose a level");
-	bool hp = button(40, 142, 240, 36, SLATE, -1, "How to play");
-	bool op = button(40, 192, 240, 36, SLATE, -1, "Options");
-	if (a) openLevel(next, sv.resume);
-	else if (lv) { tierPage = next / PER_TIER; selLevel = next % PER_TIER; screen = SC_LEVELS; }
+	snprintf(b, sizeof b, "%s: %s %d", sv.lv.active ? "Continue" : "Play", TIER[next / PER_TIER], next % PER_TIER + 1);
+	bool a = button(40, 18, 240, 46, PEACH, -1, b) || (kDown & (KEY_A | KEY_START));
+	bool lv = button(40, 76, 240, 40, LEAF, -1, "Choose a level");
+	bool en = button(40, 128, 240, 40, BUTTER, -1, "Endless 10x10");
+	bool hp = button(40, 182, 114, 38, LILAC, -1, "How to play");
+	bool op = button(166, 182, 114, 38, PINK, -1, "Options");
+	if (a) openLevel(next, sv.lv.active);
+	else if (lv) { page = next / PER_PAGE; selLevel = next % PER_PAGE; screen = SC_LEVELS; }
+	else if (en) { newRank = -1; screen = SC_ENDLESS; }
 	else if (hp) { helpPage = 0; screen = SC_HELP; }
 	else if (op) screen = SC_OPTIONS;
 }
 
+static void drawEndless(void) {
+	dotPattern(320);
+	bool cont = sv.en.active, go = false, fresh;
+	if (cont) {
+		char b[32], c[16]; clockText(c, sizeof c, sv.en.time + PENALTY * (sv.en.mistakes + sv.en.hints));
+		snprintf(b, sizeof b, "Continue (%s)", c);
+		go = button(40, 22, 240, 46, PEACH, -1, b) || (kDown & KEY_A);
+		fresh = button(40, 82, 240, 40, BUTTER, -1, "New puzzle");
+	} else fresh = button(40, 40, 240, 60, BUTTER, -1, "New puzzle") || (kDown & KEY_A);
+	panel(40, 136, 240, 46, 8, CREAM);
+	text(160, 141, .5f, INK, 1, "Every puzzle is new. Beat your best time!");
+	text(160, 159, .5f, SOFT, 1, "Hint: +%ds   Wrong cat: +%ds", PENALTY, PENALTY);
+	bool back = button(110, 200, 100, 28, LILAC, -1, "Back") || (kDown & KEY_B);
+	if (go) openEndless();
+	else if (fresh) startMaking();
+	else if (back) screen = SC_TITLE;
+}
+
+static void drawMaking(void) {
+	dotPattern(320);
+	for (int i = 0; i < 4; i++)
+		sprite(sprites_cat5_orange_idx + i, 85 + i * 50, 104 - fabsf(sinf(now * 4 - i * .7f)) * 18, 1);
+	text(160, 140, .65f, INK, 1, "Making a puzzle...");
+	if (button(110, 190, 100, 30, LILAC, -1, "Cancel") || (kDown & KEY_B)) { screen = SC_ENDLESS; return; }
+	u64 t = osGetTime();
+	do {
+		if (makeEndless(sv.reg, sv.sol, &ePuz)) {
+			openBoard(&ePuz, true, NULL);
+			saveWrite();
+			return;
+		}
+	} while (osGetTime() - t < 12);
+}
+
 static void drawLevels(void) {
-	u32 col = RGB(TIERCOL[tierPage]);
+	int tier = page * PER_PAGE / PER_TIER, first = page * PER_PAGE % PER_TIER;
+	u32 col = RGB(TIERCOL[tier]);
 	box(0, 0, 320, 36, col); box(0, 36, 320, 2, INK);
-	text(160, 7, .75f, WHITE, 1, "%s", TIER[tierPage]);
+	text(160, 8, .7f, INK, 1, "%s %d-%d", TIER[tier], first + 1, first + PER_PAGE);
 	int d = 0;
-	if (button(6, 5, 40, 25, INK, -1, "<") || (kDown & KEY_L)) d = NUM_TIERS - 1;
-	if (button(274, 5, 40, 25, INK, -1, ">") || (kDown & KEY_R)) d = 1;
+	if (button(6, 5, 40, 25, CREAM, -1, "<") || (kDown & KEY_L)) d = NUM_PAGES - 1;
+	if (button(274, 5, 40, 25, CREAM, -1, ">") || (kDown & KEY_R)) d = 1;
 	int open = -1;
-	for (int i = 0; i < PER_TIER; i++) {
+	for (int i = 0; i < PER_PAGE; i++) {
 		float x = 9 + i % 6 * 51, y = 45 + i / 6 * 32;
-		int id = tierPage * PER_TIER + i, s = sv.stars[id];
-		if (useCursor && i == selLevel) rbox(x - 4, y - 4, 55, 35, 8, RED);
-		panel(x, y, 47, 27, 5, s ? col : WHITE);
-		bool here = sv.resume && sv.last == id;
+		int id = page * PER_PAGE + i, s = sv.stars[id], num = first + i + 1;
+		if (useCursor && i == selLevel) rbox(x - 4, y - 4, 55, 35, 8, RGB(0xD64545));
+		panel(x, y, 47, 27, 5, s ? col : CREAM);
+		bool here = sv.lv.active && sv.last == id;
 		if (s) {
-			text(x + 23.5f, y - 1, .55f, WHITE, 1, "%d", i + 1);
-			for (int k = 0; k < s; k++) tinted(sprites_star_s_idx, x + 23.5f + (k - (s - 1) / 2.f) * 12, y + 20, 1, RGB(0xFFE27A));
-		} else text(x + 23.5f, y + 4, .6f, here ? ORANGE : INK, 1, here ? "%d ..." : "%d", i + 1);
+			text(x + 23.5f, y - 1, .55f, INK, 1, here ? "%d ..." : "%d", num);
+			for (int k = 0; k < s; k++) tinted(sprites_star_s_idx, x + 23.5f + (k - (s - 1) / 2.f) * 12, y + 20, 1, INK);
+		} else text(x + 23.5f, y + 4, .6f, here ? RUST : INK, 1, here ? "%d ..." : "%d", num);
 		if (hit(x, y, 47, 27)) { useCursor = false; open = i; }
 	}
-	bool back = button(110, 208, 100, 26, SLATE, -1, "Back") || (kDown & KEY_B);
+	bool back = button(110, 208, 100, 26, LILAC, -1, "Back") || (kDown & KEY_B);
 	u32 rep = hidKeysDownRepeat();
 	if (rep & (KEY_UP | KEY_DOWN | KEY_LEFT | KEY_RIGHT)) {
 		if (useCursor) {
@@ -448,49 +611,49 @@ static void drawLevels(void) {
 			if (rep & KEY_RIGHT) selLevel++;
 			if (rep & KEY_UP) selLevel -= 6;
 			if (rep & KEY_DOWN) selLevel += 6;
-			selLevel = (selLevel + PER_TIER) % PER_TIER;
+			selLevel = (selLevel + PER_PAGE) % PER_PAGE;
 		}
 		useCursor = true;
 	}
 	if (kDown & KEY_A) { if (useCursor) open = selLevel; useCursor = true; }
-	if (d) tierPage = (tierPage + d) % NUM_TIERS;
+	if (d) page = (page + d) % NUM_PAGES;
 	else if (open >= 0) {
-		int id = tierPage * PER_TIER + open;
+		int id = page * PER_PAGE + open;
 		audioPlay(SND_CLICK);
-		openLevel(id, sv.resume && sv.last == id);
+		openLevel(id, sv.lv.active && sv.last == id);
 	} else if (back) screen = SC_TITLE;
 }
 
 static void toggle(float y, const char *name, const char *desc, u8 *v, const char *on, const char *off) {
 	text(14, y, .62f, INK, 0, "%s", name);
-	text(14, y + 19, .45f, SLATE, 0, "%s", desc);
-	if (button(236, y + 3, 72, 28, *v ? TEAL : SLATE, -1, *v ? on : off)) *v = !*v;
+	text(14, y + 19, .45f, SOFT, 0, "%s", desc);
+	if (button(236, y + 3, 72, 28, *v ? LEAF : LILAC, -1, *v ? on : off)) *v = !*v;
 }
 static void drawOptions(void) {
-	pawPattern(320);
+	panel(6, 5, 308, 186, 10, CREAM);
 	toggle(8, "Hearts", "A wrong cat costs one of 3 hearts", &sv.hearts, "On", "Off");
 	toggle(54, "Auto X", "Cross out cells blocked by a cat", &sv.autoX, "On", "Off");
 	toggle(100, "Tap an X to", sv.cycle ? "Any second tap places the cat" : "Quick double-tap places the cat", &sv.cycle, "Cat", "Clear");
 	u8 snd = !sv.muted;
 	toggle(146, "Sound", "Meows and jingles", &snd, "On", "Off");
 	sv.muted = !snd; audioMuted = sv.muted;
-	if (button(110, 200, 100, 30, ORANGE, -1, "Done") || (kDown & KEY_B)) { g.p = NULL; screen = SC_TITLE; }
+	if (button(110, 200, 100, 30, PEACH, -1, "Done") || (kDown & KEY_B)) { g.p = NULL; screen = SC_TITLE; }
 }
 
 static void demoCell(float x, float y, int cs, u32 col, int what) {
 	box(x, y, cs, cs, INK); box(x + 1, y + 1, cs - 2, cs - 2, RGB(col));
-	if (what == 1) tinted(sprites_x5_idx, x + cs / 2.f, y + cs / 2.f, .8f, RGBA(0x33241F, 200));
+	if (what == 1) tinted(sprites_x5_idx, x + cs / 2.f, y + cs / 2.f, .8f, RGBA(INKHEX, 200));
 	if (what == 2) sprite(sprites_cat6_orange_idx, x + cs / 2.f, y + cs / 2.f, 1);
 	if (what == 3) { box(x + 1, y + 1, cs - 2, cs - 2, RGBA(0xE02020, 150)); sprite(sprites_cat6_gray_idx, x + cs / 2.f, y + cs / 2.f, 1); }
 }
 static void drawHelp(void) {
-	pawPattern(320);
+	dotPattern(320);
 	const int cs = 38;
 	if (helpPage == 2) {
 		for (int i = 0; i < 3; i++) {
 			demoCell(52 + i * 89, 66, cs, REGCOL[5], i);
 			text(71 + i * 89, 112, .6f, INK, 1, i == 0 ? "Empty" : i == 1 ? "X" : "Cat");
-			if (i < 2) text(116 + i * 89, 72, .8f, ORANGE, 1, ">");
+			if (i < 2) text(116 + i * 89, 72, .8f, RUST, 1, ">");
 		}
 	} else {
 		// a solved 4x4, a touching pair, or a deduction
@@ -499,8 +662,8 @@ static void drawHelp(void) {
 		const u8 *m = W[helpPage == 3 ? 2 : helpPage];
 		for (int c = 0; c < 16; c++) demoCell(84 + c % 4 * cs, 18 + c / 4 * cs, cs, REGCOL[(R[c] - 'a') * 2 + 1], m[c]);
 	}
-	bool pv = button(14, 194, 86, 34, SLATE, -1, helpPage ? "Back" : "Close") || (kDown & (KEY_B | KEY_LEFT | KEY_L));
-	bool nx = button(220, 194, 86, 34, TEAL, -1, helpPage < 3 ? "Next" : "Done") || (kDown & (KEY_A | KEY_RIGHT | KEY_R));
+	bool pv = button(14, 194, 86, 34, LILAC, -1, helpPage ? "Back" : "Close") || (kDown & (KEY_B | KEY_LEFT | KEY_L));
+	bool nx = button(220, 194, 86, 34, LEAF, -1, helpPage < 3 ? "Next" : "Done") || (kDown & (KEY_A | KEY_RIGHT | KEY_R));
 	text(160, 201, .6f, INK, 1, "%d / 4", helpPage + 1);
 	if (pv && helpPage-- == 0) { helpPage = 0; screen = SC_TITLE; }
 	else if (nx && ++helpPage == 4) { helpPage = 3; screen = SC_TITLE; }
@@ -542,7 +705,7 @@ int main(void) {
 
 		C2D_TextBufClear(tbuf);
 		C3D_FrameBegin(C3D_FRAME_SYNCDRAW);
-		C2D_TargetClear(bot, CREAM);
+		C2D_TargetClear(bot, MINT);
 		C2D_SceneBegin(bot);
 		switch (screen) {
 			case SC_TITLE: drawTitle(); break;
@@ -550,6 +713,8 @@ int main(void) {
 			case SC_GAME: drawGame(); break;
 			case SC_OPTIONS: drawOptions(); break;
 			case SC_HELP: drawHelp(); break;
+			case SC_ENDLESS: drawEndless(); break;
+			case SC_MAKING: drawMaking(); break;
 		}
 		drawTop();
 		C3D_FrameEnd(0);

@@ -32,6 +32,36 @@ const Puzzle LEVELS[NUM_LEVELS] = {
 	{6, 0, 18, "bbbcacbddcacdddcccddddecdddfeeddffee", "403152"}, // Kitten 28
 	{6, 0, 18, "aaaaaacaaaabceeeebeeeeddeeeeddeeeffd", "250413"}, // Kitten 29
 	{6, 0, 21, "aaaaaaaaaaabccaadbccadddceefddeeefdd", "250413"}, // Kitten 30
+	{6, 0, 12, "ccaebbcceebbceeeedeeeeedeeeeedeeeffd", "240513"}, // Kitten 31
+	{6, 0, 12, "bcccadbbcccdeeeccdeeedddeeedddffeedd", "413520"}, // Kitten 32
+	{6, 0, 12, "eaaabbeecadbeecfddeeffddeeffffeeffff", "152403"}, // Kitten 33
+	{6, 0, 12, "ccaabbcccabbfccaabfffffdfffeddfffddd", "241530"}, // Kitten 34
+	{6, 0, 15, "accccccccbbdcccdddcccdddffeeddffeddd", "042531"}, // Kitten 35
+	{6, 0, 15, "caaaaacccaabecaaaaecfdffeffdffffffff", "251304"}, // Kitten 36
+	{6, 0, 15, "aabbbbaabbbbacccdbdddddbedddddeddfdd", "152403"}, // Kitten 37
+	{6, 0, 15, "bbbbaabdbbacdddcccdddddcdddddeddffee", "403152"}, // Kitten 38
+	{6, 0, 15, "bbbbbabbbbeebdcceebddeeebfffeebfffff", "503142"}, // Kitten 39
+	{6, 0, 15, "aabbbbbbbbccbbccccddccceddcceeddcfee", "024153"}, // Kitten 40
+	{6, 0, 15, "bdaaaabdddacbdddccbdddccddddeedddfff", "204153"}, // Kitten 41
+	{6, 0, 15, "aaaaeeaaabecaddbecaddeeedddeeedfeeee", "035241"}, // Kitten 42
+	{6, 0, 15, "aaaaaabaaaaabccaaabeaaadeeffadffffdd", "402513"}, // Kitten 43
+	{6, 0, 15, "baaaddbbbcddbbbcddbbddddbeddddbeffff", "203514"}, // Kitten 44
+	{6, 0, 15, "bbbaccbbbcccddccccdfccccdfeeecfffeec", "315042"}, // Kitten 45
+	{6, 0, 15, "dddaabddddbbcdddddffddddffdfeeffffff", "350241"}, // Kitten 46
+	{6, 0, 15, "ccabbbccabbbeccbbbeeccdbeefcffeeffff", "251403"}, // Kitten 47
+	{6, 0, 15, "abaaaaabaaaaaaaaacaaddddeefdddeefddd", "415302"}, // Kitten 48
+	{6, 0, 15, "bbddacbbdddcbbddcceddfffefffffefffff", "415203"}, // Kitten 49
+	{6, 0, 15, "bbccaabbcccabbbcccbccccdefcccdeffccd", "413502"}, // Kitten 50
+	{6, 0, 15, "caccbbcacbbfcccfffddcfffddfffeffffff", "142053"}, // Kitten 51
+	{6, 0, 15, "adcccbddddcbdddccbddeeeeeeeeeeeffeee", "053142"}, // Kitten 52
+	{6, 0, 18, "cccbaaccdbddcdddddcddddeffddeeffdeee", "530241"}, // Kitten 53
+	{6, 0, 18, "aaaaaaacaaabccaaabccdaabcfddeecfdeee", "350241"}, // Kitten 54
+	{6, 0, 18, "aaaacceabbcceeeeccdeeeeceeeeeeeeeffe", "135024"}, // Kitten 55
+	{6, 0, 18, "baaccdbaaccdccccddcccdddceffdfeeffff", "203514"}, // Kitten 56
+	{6, 0, 18, "aabbbbbbbbbbbbbdbcbbddcceddfcceddffc", "135204"}, // Kitten 57
+	{6, 0, 18, "bccccabbccccccccddccccddceeeddeeeffd", "502413"}, // Kitten 58
+	{6, 0, 21, "aaaaaabaaaaabaccadeaccadeeedddeeffdd", "402513"}, // Kitten 59
+	{6, 0, 21, "aaaaadaaabbdaaccddaeecddaeedddeeffdd", "042513"}, // Kitten 60
 	{6, 1, 12, "aaddbcaadbbcaadcccedddccededddeeeefd", "135204"}, // House Cat 1
 	{6, 1, 15, "aabbbbdabbbbdaaacbdddeeedddeeeddeeff", "024135"}, // House Cat 2
 	{6, 1, 18, "bbaaaabbaaddfbcdddffeeddffeeedffffff", "402531"}, // House Cat 3
@@ -62,6 +92,36 @@ const Puzzle LEVELS[NUM_LEVELS] = {
 	{7, 1, 37, "aaeeeeeaaeeeebaceeeeeacdddeedddeeeeffffffeffffgge", "0613524"}, // House Cat 28
 	{7, 1, 40, "ccaabbbcccdbdbccedddbcceddddeeeefddeefffddgeefffd", "3615240"}, // House Cat 29
 	{7, 1, 61, "daaaaabddaaaabdddcccbffdfeceffdfeeeffffffegggeeee", "1642530"}, // House Cat 30
+	{7, 1, 28, "aaaccccadbccccadcccccddcccccddcccceddffggeddffggg", "0241635"}, // House Cat 31
+	{7, 1, 28, "abbbcccddbbcccdddddccdddddccddddeeedddeeffggeefff", "0352461"}, // House Cat 32
+	{7, 1, 28, "ddcaaabddccaebdddcaeeddddeeedddeeeefggeeeegggeeee", "4631502"}, // House Cat 33
+	{7, 1, 28, "bbbbaadbbbbdddbbbccddbeeedddeeeedddeeeeedfgeeeeff", "4135260"}, // House Cat 34
+	{7, 1, 28, "ddaaabbddcccbbddccbbbddddeeefdddeedfddddddddgdddd", "4631502"}, // House Cat 35
+	{7, 1, 28, "abbbbbbacbbbbgacbbbggccddgggccgggegffffgggffffggg", "0413526"}, // House Cat 36
+	{7, 1, 28, "aaaaabbaaacabbdfeceeedfeeeeeffeeeeeffeeeeeffffege", "2630415"}, // House Cat 37
+	{7, 1, 28, "bbaaaddbbcccddeeeccddeeefcddeeeffffeeeffffeeffffg", "2035146"}, // House Cat 38
+	{7, 1, 31, "ccbbddaccbddddccbdddddddddeeddgedeedfgeeeeffggggg", "6203514"}, // House Cat 39
+	{7, 1, 31, "bbdddaadbdddaadbdddcadddddeeddggeeefffgeeefffgeee", "6152403"}, // House Cat 40
+	{7, 1, 31, "eeeddcabeeedccbeeedcceeeddcceeedfccgeedfccggggffc", "6053142"}, // House Cat 41
+	{7, 1, 31, "aaaabbbcccabbbcccdddbcccdddbeecfdddgefffddgefffff", "3625140"}, // House Cat 42
+	{7, 1, 31, "bbbbdaabbbbddaccbbdaacebbdffcedddffddddddfdddgdff", "5204163"}, // House Cat 43
+	{7, 1, 34, "aaaaaaababaaaabbbccadeeccdddeeccfffeefffffeeffffg", "2035146"}, // House Cat 44
+	{7, 1, 34, "bbaacccbbbcccebcccccedcccccedddceeedffgeeegggggee", "3150624"}, // House Cat 45
+	{7, 1, 34, "caaabbbccbbbbeccdddbeccddddeccdddeeccffddecgfffde", "2504631"}, // House Cat 46
+	{7, 1, 34, "ddddbaadddcbbedcccbeedddddeeddeeeeeddegfffdgggfff", "6420351"}, // House Cat 47
+	{7, 1, 34, "bbaaaaabbbbaaacbbddaaeeedaaaeeedaaaeeeddffeeeeggf", "5203164"}, // House Cat 48
+	{7, 1, 34, "bbcccaabccccccbdcecccddceeeedcceeefggeeegfggggggf", "5041362"}, // House Cat 49
+	{7, 1, 37, "ddaaaaadcaabaadccaaaaddfaeeefffeeeefffffffffggfff", "6420513"}, // House Cat 50
+	{7, 1, 37, "bbbbcaabbbbceebddcceebddeeeebffeeeebfffeeebfffffg", "5031426"}, // House Cat 51
+	{7, 1, 37, "bbbbbaabbbcccabbbbccdbbbbbcdeeffcccgggffccgfffccc", "5246130"}, // House Cat 52
+	{7, 1, 37, "eaaccbbefacbbbefccbbbeffffdbeefffbbeeffffbeeggffb", "1635042"}, // House Cat 53
+	{7, 1, 37, "dcbaaacdcbccccdccccccdccccccdcccgecffgggeegggggge", "4260513"}, // House Cat 54
+	{7, 1, 40, "cabbbbdcbbbdbdcbbbdbdccbddddeeefdddeeefffdeeefggg", "1305246"}, // House Cat 55
+	{7, 1, 40, "bbbbaffbbbcadfbbbcddfbbbgddfbegggdfgegggffggggggf", "4035162"}, // House Cat 56
+	{7, 1, 40, "aaaabbbaaaaabeccaaabeaaaddbeaaaddeeffafdffgffffff", "2514630"}, // House Cat 57
+	{7, 1, 46, "aaaaabbaaabbbdecaaaddecaddddeedddddeffgdgdeefgggd", "3516024"}, // House Cat 58
+	{7, 1, 49, "aaaabbdfcaaabdfcaaaddfaaeeddfffegggffffgggffffggg", "2516304"}, // House Cat 59
+	{7, 1, 70, "caaabbbcadddbbcdddddfccdddffeefdddfegfffdfeggffff", "3504162"}, // House Cat 60
 	{7, 2, 31, "aaaabbbaabbbccaabggceaddgggeddfggeegdfggegggggggg", "0351624"}, // Alley Cat 1
 	{7, 2, 34, "cccabbbcccabbbcccbbbbddeeebbeeeeeeegeeeeffggeefff", "3520461"}, // Alley Cat 2
 	{7, 2, 37, "aaabbbcaadbbccddddbbcddddddcedddfffegddfffggddfff", "2463051"}, // Alley Cat 3
@@ -92,6 +152,36 @@ const Puzzle LEVELS[NUM_LEVELS] = {
 	{8, 2, 71, "bbbbbbaebbbbbcaebbbbccceddbbceeedbbbbeeeggbbfeeegggfffeehhggeeee", "63517420"}, // Alley Cat 28
 	{8, 2, 77, "aaabbbbbaaccddbbaecedddbaeeeffdfgeeeffdfgeeeffffgeehffffgghhhfff", "17263504"}, // Alley Cat 29
 	{8, 2, 95, "ccbaaaaeccbbaaeeccdddddeccdddddeccdddeeecfhedeegffheeeeghhheeeee", "53046172"}, // Alley Cat 30
+	{8, 2, 53, "aaaaaabbaacccbbbaccccbcbdfcccccbdfcecccbfffecgcbffhhggggfhhhgggg", "57403162"}, // Alley Cat 31
+	{8, 2, 53, "aaaaaaabaaaacaabeeeccaddeeecccddeeeeeeedgeefeeeeghhfeeeegghhheee", "57461302"}, // Alley Cat 32
+	{8, 2, 53, "aaaabbbcabbbbbbcafbbbbbcafbddbccfffdeeccfdddhhhhfgghhhhhfhhhhhhh", "14735026"}, // Alley Cat 33
+	{8, 2, 56, "ddddddbacddddbbacddddeeeffddddeefddgdeeefffgeeeefffgggeeffhhggee", "75036142"}, // Alley Cat 34
+	{8, 2, 56, "ccaabdddccaabdddeccaddddeecdddddeeeeedffeeeeedffeeeggffheeeefffh", "24150637"}, // Alley Cat 35
+	{8, 2, 56, "aaaaaabbaaaabbbbacbbbbbbccebbbbdceebbfddchhfffdgchhffggghhhffggg", "35172460"}, // Alley Cat 36
+	{8, 2, 59, "aabbbbbbaccbbbbbeecbfbddeeeffbddefeffbbdffffffgdffffggghfffffffh", "14260357"}, // Alley Cat 37
+	{8, 2, 59, "bbbbaaaabbbbbbbadcccbbbaddcbbbbadddbbbeafgdgbbeefgggeeeeggghhhhe", "75316024"}, // Alley Cat 38
+	{8, 2, 62, "cceeeaaadceeaabbdcceeahhdeeeehhhffeeghhhfffgghhhfggggghhgggghhhh", "57203146"}, // Alley Cat 39
+	{8, 2, 62, "aaacccccddbdcccfddbdcccfddddddffddddeeffdddhhfffggddhfffgdddhhff", "02635714"}, // Alley Cat 40
+	{8, 2, 62, "aaaaaabbaaaaaabbcaaaaabbccdaabbbdddaeebgdddfggbgddfffgbgddfhhggg", "16025374"}, // Alley Cat 41
+	{8, 2, 62, "aaabbbccababbbbcabbbbbbcaabbdbbbaeeedfhhgeeeffhhgeeefhhhgeeehhhh", "13742506"}, // Alley Cat 42
+	{8, 2, 65, "aaacccccbbccccccdccdccccddddcfcehfffffcehffffeeehheeeegghheeeeeg", "20537461"}, // Alley Cat 43
+	{8, 2, 65, "aaaaaeecabbaaeecddeeeeecddffeeeegffffeeeggffeehegffhhhhefffhhhee", "42716305"}, // Alley Cat 44
+	{8, 2, 65, "aaacbbbbaaacbbbbaaecbbbbdeeebbbbdddeefbbddeeeffbggeeeefhggeeeehh", "25304617"}, // Alley Cat 45
+	{8, 2, 68, "bbbbbaaabbbbbbaabbbbbbcabgdbbeccbgdffeecggfffhhhghhfhhhhgghhhhhh", "71625304"}, // Alley Cat 46
+	{8, 2, 68, "bbddaaaacbbdaaaaccddaaaaddddaaaaeedeaaaaeeeeafaghhhhhffghhhhhfgg", "62031574"}, // Alley Cat 47
+	{8, 2, 68, "bbfccaaabffccffabbfccfffddffffffgdffffeeghhhhfffggghhhhfgghhhhhh", "60317524"}, // Alley Cat 48
+	{8, 2, 68, "aacccbbbaaccbbbbaacccbbbddccbbbbddccbbbeggccbffeggggffhhggggghhh", "14207536"}, // Alley Cat 49
+	{8, 2, 71, "aadddddbaacddddbccceedddcceeddddfceeedddfcfeedddfffghdddffgghhhh", "17264035"}, // Alley Cat 50
+	{8, 2, 74, "dddaaaaabddaccccbdddeeecddffeeegdfffegegffffeggghhfhhhgghhhhgggg", "50714263"}, // Alley Cat 51
+	{8, 2, 77, "bbbbaaccbbbbacccbbbbfcccdddffcfcedddfffcedffffffefffhffgeeffhggg", "51620374"}, // Alley Cat 52
+	{8, 2, 77, "bbbaaaaabbbbcaadbbbbcaadffffffddfffffeeefffhhhhhfgghhhhhfffhhhhh", "31475026"}, // Alley Cat 53
+	{8, 2, 77, "aaaaacccbbccccccbbbcccccbddccccefdcccccefdccccccffggchhhffgccchh", "41527036"}, // Alley Cat 54
+	{8, 2, 80, "dddaadddbdddddddbdddddccbdddddffeeedddffhhhddddfhhhhgggfhhgggfff", "30642751"}, // Alley Cat 55
+	{8, 2, 86, "cacccccbcacccccbccccdbbbccccdddbccceeeegfffehhegfffehhggffffhhhh", "17253064"}, // Alley Cat 56
+	{8, 2, 89, "eebbbaaaeffbbccaeffbbccgefffdddgefffffggfffffggghhffffgghhhfffgg", "53640271"}, // Alley Cat 57
+	{8, 2, 95, "cceaaabbceefadbdceeffdddceefffddggeefddhgggefhdhggggghdhgggghhhh", "36072415"}, // Alley Cat 58
+	{8, 2, 98, "cccaaaaaccaaaabbccaaaabdccaaadddggeeaaddgghffaddhghfhhddhhhhhddd", "57062413"}, // Alley Cat 59
+	{8, 2, 119, "bbbbddaabbbbddccbeedddccbeeeddddfefeeeddfffeeeedffgggehhggghhhhh", "61753024"}, // Alley Cat 60
 	{8, 3, 35, "ccaaaaabccaaaabbcccaaaabcccdabbbcccddbbefcfhdbgefffhgggeffhhggge", "46137052"}, // Bobcat 1
 	{8, 3, 50, "ddddcaaaddddcbbadcccccccddccccccddffcceefffffccehhggffeehhhffffe", "75316420"}, // Bobcat 2
 	{8, 3, 56, "bbbbcaaabbbccaaabbbbccaceebddccceddddfccgggggfccggggggcchhggggcc", "62740531"}, // Bobcat 3
@@ -122,6 +212,36 @@ const Puzzle LEVELS[NUM_LEVELS] = {
 	{9, 3, 84, "bbbbbaaaabbbbbbbaacccbbbbaaccccdbbaaggggdddaefffgddeeeffggdddeehggggidiihggggiiii", "752481306"}, // Bobcat 28
 	{9, 3, 96, "daaaaaabbddaacccbbddddcccccddddfcffcddeefffffdddgfffffdddgggfffddhhiggffhhhiiggff", "186037524"}, // Bobcat 29
 	{9, 3, 117, "cbbbbbbaacbebbbbbbcbeedddbbccedddbbbfeeehhibiffeehiigifheehiigihhhehhiiihhhhhhiii", "840531726"}, // Bobcat 30
+	{9, 3, 69, "bbbaaaaaabbbcfffaabddcffeeebdffffffeffffffffeffffffffefffggifhhfffiiifhhfffiiiiii", "603182475"}, // Bobcat 31
+	{9, 3, 69, "eddddbaaaedddbbbaaedddbccafeeeddddffeeehdiiffgeehhiiifghhhhiiiihhhhhhiiihhhhhiiii", "746318025"}, // Bobcat 32
+	{9, 3, 69, "aaaacccbbdaacccccbdaaccccccdaaccceecggccfceccgffffffccggfffffhhiiiiiffhhiiiffffff", "385064172"}, // Bobcat 33
+	{9, 3, 69, "bbbdaaaccbbdddccccbdddcccccbbdddccccddddddeefgggddddffggggdddffhhigggdfghhigggggg", "517468302"}, // Bobcat 34
+	{9, 3, 72, "beeeeaaaabeeeeeaaabdeeeaaccfdeeeeeeeffffeeeeeffffeffeeffffffgghifffiihhhiiiiiihhh", "507142683"}, // Bobcat 35
+	{9, 3, 72, "aaaccbbbbcccccbbbbcccccbbbbdccccccegddcccchegffhcchhggffhhhhgggffhhhhhggffhhhhhii", "253071648"}, // Bobcat 36
+	{9, 3, 75, "aaddddbbbaaaddbbbbacddddbdbacdddddddeeeddddffeehhhhggfhhhhhhggghhhhhhiiihhhhhhhii", "051428637"}, // Bobcat 37
+	{9, 3, 75, "bbbaabbbgbbbbbbbbgbbcccbgggddddcceegfhhhhheegfhhhhhhgghhhhhhggghhhhhhhighhhhhhhig", "314260857"}, // Bobcat 38
+	{9, 3, 75, "bbaaaaaaabbaaaddaabbbbddaaceebbbdddceeeggfddfeeggffddfgggggfddfhgggfffffhhhiiffff", "718625304"}, // Bobcat 39
+	{9, 3, 75, "aaaaaaaabaaaaaaebbaccdaeebbaccdddebbadddffeebdddddffeegghhhffeeiihhhhfeeihhhhhhhh", "682475130"}, // Bobcat 40
+	{9, 3, 78, "dcccccccadbbcccecadbeeceeffddeeeeeffeeeeeffffeeeeeefffeegffffffeegfffihheiiiiiihh", "814036275"}, // Bobcat 41
+	{9, 3, 78, "caaaadbbbcccaadbbbcccdddbebcccddddeeccccddeeeffgggddeefffgggeeefhggiggggfhhgigggg", "372680514"}, // Bobcat 42
+	{9, 3, 78, "bbbeaaeeebbbeeaccedbeeeeceedfeeeeceeffffeeeeeffieeeeeeiiiieeeegiiiiihhegiiiiiiiee", "426071853"}, // Bobcat 43
+	{9, 3, 78, "baaaaaaddbbbacccddbaaaacdddbcccccccdbceceddddfceeeedgdffeeeeggdffheegggifhhegggii", "315840627"}, // Bobcat 44
+	{9, 3, 81, "aaaaccebbaahhcceebfhhhcceedfhhheeeddfhhhheeedfhhhheeeehhheeeggghhhhieegghhhiiiigg", "284750613"}, // Bobcat 45
+	{9, 3, 81, "accccbfffacccbbfffccccffddfccecfffdfeceefffffeeeefffffeeegfffffeggggffhhiiiiiffhh", "051726384"}, // Bobcat 46
+	{9, 3, 81, "ccccccaabcdccccabbdddcfceeeffdfffeeefffffeeeeffffggeeggggggeegghiigggggghiiiggggg", "685271403"}, // Bobcat 47
+	{9, 3, 81, "aaaabbbbbabbbbbbbbabbbbbbcbbbdbebbccdddeeebeedfffeeeeedfgfggghhgggggghhigggggggii", "037251468"}, // Bobcat 48
+	{9, 3, 81, "bbbbcccaabbbbccccabbbbbcccabddeeccccbeeeecccceeeeecccfeeeheegffehhheigiihhhhiiiii", "705138624"}, // Bobcat 49
+	{9, 3, 84, "bbcccaaaabbcccddddeeecdddddfeeccddggffeeedggghfhhhhhgghhhhhhhgghhhhhhhgghhhhhhiig", "503641827"}, // Bobcat 50
+	{9, 3, 84, "acbbbbbbbacbbbbbbbcccbbebbbccddeebbeccccheeeeccchhefeechhhggffehhhhiifffhhhhiifff", "071386425"}, // Bobcat 51
+	{9, 3, 87, "bbaaaaddcbbbdddddcddbddddfcdddddddffdddeeehffdddghhhffdddgiihhhddggiihihdddiiiiih", "208157364"}, // Bobcat 52
+	{9, 3, 87, "aadddddddeecddddbfeeccdddbfeeeedddffeeeddddffeeeeddfffgeeeddfffggieddffhggiiiiiih", "173526084"}, // Bobcat 53
+	{9, 3, 87, "ccccccaddbbcccaaddfbggcddddfgggceehdffggceehhgfggggghhggggggghhigggggghhiiiiiighh", "604851372"}, // Bobcat 54
+	{9, 3, 90, "aaaabbbbbaaabbcbebaaacccceedaaacccceddacccceedddfffceegggffffffigghhffffiigghhfff", "386075241"}, // Bobcat 55
+	{9, 3, 96, "aaaaaaaccaabbaaaccfabaaeeecffddaeeccfhhhhheeefhhhhhheehhhhhgggihhhhggggihhhhgggii", "428360517"}, // Bobcat 56
+	{9, 3, 99, "ddddaaaccdbddaccccdbbfcccccddbfcccccddbfcceecddgfffeeedigifeeeeiigiiheeeiiiiiheee", "618074253"}, // Bobcat 57
+	{9, 3, 105, "bbbafffggbbbaaffgghhcccfggghccddfggghhhdffggehhhfffggehhhhfiggghhhiiiigghhhiiiigg", "302485716"}, // Bobcat 58
+	{9, 3, 108, "aaabbbbbbaabbbbbbbacdbbbbbeccddbeeeecccfffeeecccfffffgccchhhfhgcchhhffhhciihhhhhh", "061375842"}, // Bobcat 59
+	{9, 3, 135, "aaaaabbbbaaaaaddbbacadaddbbeccddddddeccddddddccccddgdfccccdggifccchgggifccchggiii", "271408536"}, // Bobcat 60
 	{9, 4, 54, "aaaaaaccbaaaccccbbaaaaacccdaaaaccccdaeeaaffddaeeafffddggeffffddhhhfffffihhhhfiiii", "375814026"}, // Tiger 1
 	{9, 4, 63, "bbbaaaaaacbbcaaaaaccccaaaaadddcaaeeedddcceeffdddcceeffdddccegggdhhccggiidhhccggii", "413058627"}, // Tiger 2
 	{9, 4, 69, "eeaaabbbbgeeaabbbbggeaccbbbggeeccbbdgeeeffbbdgggefihhhgggiiiihhggggiihhhgggiiihhh", "275814063"}, // Tiger 3
@@ -152,4 +272,34 @@ const Puzzle LEVELS[NUM_LEVELS] = {
 	{10, 4, 114, "ddaaaacbbbdddaaccbbbddddccccbbdddddcccbbdddfdddcbehhhfddeeeegghjddieeigghjjjiiiijjjjiiiiiijjjjiiiiii", "5864930271"}, // Tiger 28
 	{10, 4, 123, "ddddaaaaacddddbbecccddddeeececffdddgeeecfffddgggehgfggggghhhgggggghhhhgiighhhhhhiiighhhhhhiiiiihhjjh", "6492813507"}, // Tiger 29
 	{10, 4, 147, "bbbbdddaaabbbbdddddabbbbbdccddbbbbffddddbbbefffdddbbeefffdddbgggfffdddjjjghhfdddjijjjhhhddiijjjhhhdd", "8079362514"}, // Tiger 30
+	{10, 4, 92, "bbbaafffccfbbafffeccfbdfffeeecfbdffheeeefffffhheeeffffhhgggjiffhhhggjjiffhhhjjjjiifhhjjjjjiiiihjjjjj", "4192837506"}, // Tiger 31
+	{10, 4, 94, "bbbbbfaaaabffbffacaabeffffacccbeffffffddeeffffffffgeffffffffgfffffffffgififfhhffiiiiijhhhfiiiiijjhhh", "8379140625"}, // Tiger 32
+	{10, 4, 94, "bbbcccaaaabddcccffaadddcdcffaadddddffffedhhddffffehhhddgfggghhhggggggghhhhgggggghhhggiigjjhhhhggiijj", "7031964258"}, // Tiger 33
+	{10, 4, 94, "acccccbbbbaccccffbbbccfffffbbdccfffffbddccffeefddfgccfffffffggggfjffffggjijjfffhggjijjjffhjjjjjjjfff", "0718462935"}, // Tiger 34
+	{10, 4, 95, "aabbeeeeeeaccbbeeeeeacbbdeeeeeacccddeeeefhhhheeeeefffhheeegefhhheeeegghhhhjjgggghhhhhjggjihhhhjjjjji", "0415728396"}, // Tiger 35
+	{10, 4, 97, "addddbbbbbaaddddbbbbccdddddbbfddddddddbfddddeeedbfdgggggeeffgggggggihhggggggiiihgggggggiiigjjggiiiii", "0613584972"}, // Tiger 36
+	{10, 4, 97, "aaaaaaaaeeabbaaacceedaaaaccceedddaccceeedddaaceeeeddaaafeeeedhheefeeggdjheeeeeegjjheeeeeigjjjjeeeiii", "4160759283"}, // Tiger 37
+	{10, 4, 97, "cccccbbaaaccbbbbedaaccceeeedaecgceeeedeefghhheeeeefghhhhheeeggggghhhhhgggghhjjjigggggjjjjigggggjjjjj", "8317502496"}, // Tiger 38
+	{10, 4, 98, "bbbbbdddaabbbbddddddbbbbbbcdddbbbbbbcdddbbbbbbeeddbbfffbeeedbhgffffiddhhgiifiiiigggiiiiiiijjgiiiiiii", "8369742051"}, // Tiger 39
+	{10, 4, 98, "ccdbbbbaaaccdbbebeeeceddbebeeeeeedeeeeefeeeeeeeeffeggeeejjffeegjejjhhfeegjjjhhhheeejjjjihieeejjjjiii", "7403182695"}, // Tiger 40
+	{10, 4, 100, "bbbbbbccaabbbbbccccabbbbbbbcccebdddbcccceeeeffccccegeeffffffigefffffffiiiffffffhiijjjfffhhiiiijjffhh", "8374261905"}, // Tiger 41
+	{10, 4, 100, "ddddaaccbbdddddacbbedddddaceeedddddeeeeedddddeeeeegjddeeffffgjjjjefhhhjjjjeejjhhjjjiijjhhhjjjjjjjhhh", "4862570931"}, // Tiger 42
+	{10, 4, 102, "ccccaaeebbccccddeeebcccdddeeegfffffdddegffffdddeeghfhhhddeeghhhhhdggggjjhjhhiiiijjjjhjjjiijjjjjjjjii", "4905716283"}, // Tiger 43
+	{10, 4, 102, "aabbbcccccbbbbbcccccbbjbdeecccbbjjddeeeejjjjeeeeefjjjjjgefffjjjjjgefffjjjjgggghfjjjiiiihhfjjjjiiiiii", "0274695831"}, // Tiger 44
+	{10, 4, 105, "bbbbbbaaccbbbbbbaaccdddbbbbcccddbbbbbbecddddbbbbeefddddbeeeefdddbbhhegddihhhhgggiiihhhhgggiiihhjjggg", "6371809425"}, // Tiger 45
+	{10, 4, 106, "aaaaaaaaaaddbbbaaccadbbbbcccccdbdbbcceeeddddbceeffdddddcceffdddgddddhhjddgddddihjjjddddiihjjddddddii", "4250683971"}, // Tiger 46
+	{10, 4, 106, "cfffeaabbbcfffeaebbbcfffeeedbefffffeddeefgggfeeeeeffggjjjeeeggggjhjjjjggjjjhjjjjggiiijjjjjgiiijjjjjj", "6807913524"}, // Tiger 47
+	{10, 4, 106, "cbbaadddddcbbaddddddcccddddddddddddddeeeddddddeeeeddddddfeeeddgggffffjhhgggiiijjhiiggiiijjiiiiiiijjj", "4205863179"}, // Tiger 48
+	{10, 4, 109, "aaaaaaaaabaaaaaaaabbaaaccbbbbbeddcccffbbeecccccfbbeeffffffggeefffffgggieffffgghhiiiiggggghijjiiigghh", "6842057931"}, // Tiger 49
+	{10, 4, 109, "bbbaacccccbbbbcccccceddddcccgceeddgccggjeedfgggggjeedfgggggjgggggggghjggggihhhhjggggiihhjjggggghhhjj", "4172036859"}, // Tiger 50
+	{10, 4, 110, "cccdaaaabbcccdddbbbbccdddddddbgddddddeebgddddeeeebgggddddeefggggdddfefhiigdddfffhiijjddfffhijjjdffff", "6815793024"}, // Tiger 51
+	{10, 4, 112, "ddbbbbbcaadddbbbbcccdddbbbbccegdgfbfbeeegggffffffeggggfffffjgiiiffhhjjiiiiihhjjjiiiiijjjjjiiiiiijjjj", "8371940526"}, // Tiger 52
+	{10, 4, 112, "aaccccbeeecaccccbeeeccccccbbeefcccccdddefcccccheeeffffchheeefgfffhheeegghhhhhheeggghhhjjiegggghjjiii", "0627931485"}, // Tiger 53
+	{10, 4, 115, "bbbaaaccccbbbaacccccdbffccggecdbffggggeedddfggggeehhjfgggggehhjjgggggghhjjiiiggghhjjiiigighhhjjiiiii", "5290837164"}, // Tiger 54
+	{10, 4, 115, "bbbbbaaaaaddbbbbccaaddbbbbceeedddbbbbeeeddbbbdeeeefdddddeeegffdddeeeggffdddehhggjiidihhhggjjiiiihhhg", "5362809741"}, // Tiger 55
+	{10, 4, 119, "ccccccabbbccccccaaabccccccccbbcddcdcccfbcedddccffbeeeccccffbggccccccfbgghciiicbbgghhjibbbbgghjjiiibb", "6974180253"}, // Tiger 56
+	{10, 4, 120, "aaccccccccacccccccbbccccccccbbcfcccccccdffeecccccdffggcccdddfffggcchhdfffgiihhhdfffgiiiiidfffgiiijjj", "1859203647"}, // Tiger 57
+	{10, 4, 121, "ccaaabbbbbcaaabbbbbbcccbbbbbbbccedddbbbbeeeedddfffeeeeddddffeggeeeffffhggeeiffffhggeeiijffhhhiiiijjf", "4715392068"}, // Tiger 58
+	{10, 4, 126, "bbbbaaeeccbddddaeeecddddeaeeecddddeeeeehddeeeefehhdddieffeghdiiiiiihghiiiiiihhhhiiiiijjjhhiiiiijjjjj", "4091358627"}, // Tiger 59
+	{10, 4, 136, "aaadddebbbaaddddeebbfddddeeccbffddddeeeeffddddeeeefhhiiddiggfhhiiiiigihhjjiiiiiihjjjiiiiiihjjjjjiiii", "2974608153"}, // Tiger 60
 };

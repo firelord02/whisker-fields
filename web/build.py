@@ -3,7 +3,7 @@ import base64, re, subprocess
 b64 = lambda f: base64.b64encode(open(f, 'rb').read()).decode()
 subprocess.check_call(['emcc', '-O2', '-Wall', '-Iweb/shim', '-Ibuild', '-Isource', '-sASYNCIFY', '-sASYNCIFY_STACK_SIZE=65536', '-sSINGLE_FILE',
     '-sENVIRONMENT=web', '-sFORCE_FILESYSTEM', '-sEXPORTED_RUNTIME_METHODS=callMain', '-sINITIAL_MEMORY=33554432',
-    *[f'source/{f}.c' for f in ('main', 'game', 'logic', 'levels', 'audio')], 'web/shim.c', '-o', '/tmp/whisker.js'])
+    *[f'source/{f}.c' for f in ('main', 'game', 'logic', 'levels', 'make', 'audio')], 'web/shim.c', '-o', '/tmp/whisker.js'])
 names = re.findall(r'#define sprites_(\w+)_idx (\d+)', open('build/sprites.h').read())
 names.sort(key=lambda t: int(t[1]))
 page = open('web/page.html').read()

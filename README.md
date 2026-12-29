@@ -1,6 +1,6 @@
 # Whisker Fields
 
-A cat logic puzzle for the Nintendo 3DS. Every color, row and column gets exactly one cat, and no two cats may touch, not even at a corner. There are 150 levels in five difficulty groups, from 5x5 to 10x10. Each one has a single solution that you can reach by logic, without guessing.
+A cat logic puzzle for the Nintendo 3DS. Every color, row and column gets exactly one cat, and no two cats may touch, not even at a corner. There are 300 levels in five difficulty groups, from 5x5 to 10x10. Endless mode makes a new 10x10 puzzle each time and keeps your five best times. Each hint or wrong cat adds 30 seconds. Every puzzle has a single solution that you can reach by logic, without guessing.
 
 ## Controls
 
@@ -29,7 +29,7 @@ Needs devkitARM with libctru, citro2d and tex3ds, plus makerom and bannertool fo
     make cia      # 3dsx and cia
     python3 web/build.py   # laptop version, needs emcc
     make test     # checks every level and the rules on a PC
-    make levels   # makes a new set of levels (takes about 90 seconds)
+    make levels   # makes a new set of levels 
     make art      # redraws the sprites
 
 ## Credits

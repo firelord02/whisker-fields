@@ -15,7 +15,7 @@ store = {
     'storeContent': [{
         'info': {
             'title': 'Whisker Fields', 'author': 'Aidan', 'version': version, 'category': ['game'], 'console': ['3DS'],
-            'description': 'One cat for every color, row and column, and no two cats may touch. 150 levels, all solvable by logic.',
+            'description': 'One cat for every color, row and column, and no two cats may touch. 300 levels plus an endless timed mode, all solvable by logic.',
             'license': '', 'icon_index': 0, 'sheet_index': 0, 'title_ids': [0xFCA75], 'llm_generation': 'yes',
             'last_updated': datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%d at %H:%M (UTC)'),
             'installed_files': ['%3DSX%/whisker-fields.3dsx'], 'screenshots': []},

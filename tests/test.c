@@ -1,5 +1,6 @@
 #include "../source/game.h"
 #include "../source/levels.h"
+#include "../source/make.h"
 #include <stdio.h>
 #include <string.h>
 #include <stdlib.h>
@@ -32,6 +33,7 @@ static void levels(void) {
 		for (int j = 0; j < i; j++) CHECK(strcmp(p->reg, LEVELS[j].reg));
 		avg[p->tier] += p->score / (double)PER_TIER;
 	}
+	for (int q = 0; q < NUM_TIERS; q++) { int a = 0, b = 0; for (int i = 0; i < 30; i++) { a += LEVELS[q * 60 + i].score; b += LEVELS[q * 60 + 30 + i].score; } CHECK(b > a); }
 	for (int t = 1; t < NUM_TIERS; t++) CHECK(avg[t] > avg[t - 1]);
 	printf("average difficulty: %.0f %.0f %.0f %.0f %.0f\n", avg[0], avg[1], avg[2], avg[3], avg[4]);
 }
@@ -101,4 +103,19 @@ static void controls(void) {
 	for (int i = 0; i < 300; i++) gameTouch(&g, bad, i * 5);
 	CHECK(g.undoCount == UNDO_MAX);
 }
-int main(void) { levels(); hintsSolveEverything(); controls(); printf("%d checks, %d failed\n", checks, fails); return fails > 0; }
+static void endless(void) {
+	static char seen[200][MAXC + 1]; int made = 0; long tries = 0;
+	for (int k = 0; k < 200; k++) {
+		char reg[MAXC + 1], sol[MAXN + 1]; Puzzle p; Game g; Hint h;
+		makeSeed(k * 977 + 5);
+		while (!makeEndless(reg, sol, &p)) tries++;
+		CHECK(strlen(reg) == 100 && strlen(sol) == 10 && countSolutions(&p, 3, NULL) == 1);
+		for (int j = 0; j < made; j++) CHECK(strcmp(seen[j], reg));
+		strcpy(seen[made++], reg);
+		gameStart(&g, &p, (Rules){true, true, false});
+		for (int n = 0; n < 200 && g.status == ST_PLAY && gameHint(&g, &h); n++) gameApplyHint(&g, &h);
+		CHECK(g.status == ST_WON && !g.mistakes);
+	}
+	printf("endless: %d puzzles, %ld tries each\n", made, tries / made);
+}
+int main(void) { levels(); endless(); hintsSolveEverything(); controls(); printf("%d checks, %d failed\n", checks, fails); return fails > 0; }
