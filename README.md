@@ -18,13 +18,16 @@ A wrong cat costs one of three hearts. Options turn off hearts, automatic X mark
 - `dist/whisker-fields.cia`: install with FBI. It appears on the HOME Menu.
 - `dist/whisker-fields.3dsx`: copy to `/3ds/` and open it from the Homebrew Launcher.
 
-Progress is saved in `/3ds/whisker-fields/` on the SD card. Sound needs the usual DSP firmware dump (Rosalina menu, Miscellaneous options, Dump DSP firmware).
+- `dist/whisker-fields.html`: laptop version. Open it in a browser. It runs the same game code, with stand-ins for the 3DS libraries in `web/`.
+
+On the 3DS, progress is saved in `/3ds/whisker-fields/` on the SD card. Sound needs the usual DSP firmware dump (Rosalina menu, Miscellaneous options, Dump DSP firmware).
 
 ## Build
 
 Needs devkitARM with libctru, citro2d and tex3ds, plus makerom and bannertool for the CIA.
 
     make cia      # 3dsx and cia
+    python3 web/build.py   # laptop version, needs emcc
     make test     # checks every level and the rules on a PC
     make levels   # makes a new set of levels (takes about 90 seconds)
     make art      # redraws the sprites

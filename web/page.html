@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Whisker Fields</title>
+<style>
+@font-face { font-family: Fredoka; src: url(data:font/ttf;base64,@FONT@); }
+html, body { margin: 0; height: 100%; background: #33241F; color: #F3DFC1; font: 14px Fredoka, sans-serif; overflow: hidden; }
+body { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; }
+canvas { display: block; }
+#bot { touch-action: none; cursor: pointer; }
+p { margin: 4px 12px 0; text-align: center; }
+</style>
+</head>
+<body>
+<canvas id="top"></canvas>
+<canvas id="bot"></canvas>
+<p id="help">Click: X &nbsp; Double-click: cat &nbsp; Drag: many X marks &nbsp; | &nbsp; Keys: arrows + Enter, U undo, H hint, Esc levels</p>
+<script>
+const W = { img: [], ctx: [], scale: 1, down: 0, held: 0, off: 0, x: 0, y: 0, cache: new Map() };
+const SPRITES = @SPRITES@;
+const PX = 30 / 1.21; // font size that matches scale 1 on the 3DS
+const css = c => `rgba(${c & 255},${c >> 8 & 255},${c >> 16 & 255},${(c >>> 24) / 255})`;
+const top_ = document.getElementById('top'), bot = document.getElementById('bot');
+W.ctx = [top_.getContext('2d'), bot.getContext('2d')];
+W.g = W.ctx[1];
+function resize() {
+  const s = Math.max(.5, Math.min((innerHeight - 50) / 480, innerWidth / 400)), d = devicePixelRatio || 1;
+  // a whole number of screen pixels per game pixel keeps the grid lines even
+  const k = Math.max(1, Math.floor(s * d * 4) / 4);
+  W.k = k;
+  for (const [c, w] of [[top_, 400], [bot, 320]]) {
+    c.width = w * k; c.height = 240 * k; c.style.width = w * k / d + 'px'; c.style.height = 240 * k / d + 'px';
+    const g = c.getContext('2d'); g.setTransform(k, 0, 0, k, 0, 0); g.imageSmoothingQuality = 'high';
+  }
+}
+addEventListener('resize', resize); resize();
+W.clear = (s, c) => { W.ctx[s].fillStyle = css(c); W.ctx[s].fillRect(0, 0, 400, 240); };
+W.rect = (x, y, w, h, c) => { // snap to screen pixels so touching shapes leave no seam
+  const k = W.k, f = v => Math.round(v * k) / k, l = f(x), t = f(y);
+  W.g.fillStyle = css(c); W.g.fillRect(l, t, f(x + w) - l, f(y + h) - t);
+};
+W.circle = (x, y, r, c) => { W.g.fillStyle = css(c); W.g.beginPath(); W.g.arc(x, y, r, 0, 7); W.g.fill(); };
+W.tri = (a, b, c, d, e, f, k) => { const g = W.g; g.fillStyle = css(k); g.beginPath(); g.moveTo(a, b); g.lineTo(c, d); g.lineTo(e, f); g.fill(); };
+W.image = (i, x, y, s, tint, c) => {
+  let im = W.img[i];
+  if (tint) {
+    const key = i + ':' + (c & 0xFFFFFF);
+    let t = W.cache.get(key);
+    if (!t) {
+      t = document.createElement('canvas'); t.width = im.width; t.height = im.height;
+      const q = t.getContext('2d'); q.drawImage(im, 0, 0); q.globalCompositeOperation = 'source-in';
+      q.fillStyle = css((c | 0xFF000000) >>> 0); q.fillRect(0, 0, t.width, t.height); W.cache.set(key, t);
+    }
+    im = t; W.g.globalAlpha = (c >>> 24) / 255;
+  }
+  W.g.drawImage(im, x, y, im.width * s, im.height * s); W.g.globalAlpha = 1;
+};
+const setFont = sc => { W.g.font = PX * sc + 'px Fredoka'; };
+W.textWidth = (s, sc) => { setFont(sc); return W.g.measureText(s).width; };
+W.text = (s, x, y, sc, c, center, wrap) => {
+  const g = W.g; setFont(sc); g.fillStyle = css(c); g.textAlign = center ? 'center' : 'left'; g.textBaseline = 'alphabetic';
+  for (const para of s.split('\n')) {
+    let line = '';
+    const put = () => { g.fillText(line, x, y + .974 * PX * sc); y += 30 * sc; };
+    if (!wrap) { line = para; put(); continue; }
+    for (const w of para.split(' ')) {
+      const t = line ? line + ' ' + w : w;
+      if (line && g.measureText(t).width > wrap) { put(); line = w; } else line = t;
+    }
+    put();
+  }
+};
+// input: presses are kept until the game has seen them, so quick clicks never get lost
+const A = 1, B = 2, START = 8, RIGHT = 16, LEFT = 32, UP = 64, DOWN = 128, R = 256, L = 512, X = 1024, TOUCH = 1 << 20;
+const KEYS = { ArrowUp: UP, ArrowDown: DOWN, ArrowLeft: LEFT, ArrowRight: RIGHT, Enter: A, NumpadEnter: A, Space: A, KeyA: A,
+  KeyU: B, KeyB: B, Backspace: B, KeyH: X, KeyX: X, Escape: START, KeyQ: L, PageUp: L, KeyE: R, PageDown: R };
+let events = [], frame = { down: 0, held: 0 };
+W.keys = what => {
+  if (what === 0) { // one step: take events until the same key would change twice
+    frame.down = 0; let seen = 0;
+    while (events.length) {
+      const e = events[0];
+      if (seen & e.k) break;
+      events.shift(); seen |= e.k;
+      if (e.t !== undefined) { frame.x = e.t[0]; frame.y = e.t[1]; }
+      if (e.on) { frame.held |= e.k; frame.down |= e.k; } else frame.held &= ~e.k;
+    }
+    if (!events.length) { frame.x = W.x; frame.y = W.y; }
+    return 0;
+  }
+  return [0, frame.held, frame.down, frame.x, frame.y][what] | 0;
+};
+const pos = e => { const r = bot.getBoundingClientRect(), lim = (v, m) => Math.max(0, Math.min(m, Math.floor(v)));
+  W.x = lim((e.clientX - r.left) * 320 / r.width, 319); W.y = lim((e.clientY - r.top) * 240 / r.height, 239); return [W.x, W.y]; };
+let touching = false;
+bot.addEventListener('pointerdown', e => { if (e.button) return; e.preventDefault(); wake(); touching = true; try { bot.setPointerCapture(e.pointerId); } catch {} events.push({ k: TOUCH, on: 1, t: pos(e) }); });
+bot.addEventListener('pointermove', e => { if (touching) pos(e); });
+const up = e => { if (touching) { touching = false; events.push({ k: TOUCH, on: 0, t: [W.x, W.y] }); } };
+bot.addEventListener('pointerup', up); bot.addEventListener('pointercancel', up);
+bot.addEventListener('contextmenu', e => e.preventDefault());
+addEventListener('keydown', e => { const k = KEYS[e.code]; if (!k || e.ctrlKey || e.metaKey || e.altKey) return; e.preventDefault(); wake(); if (!e.repeat) events.push({ k, on: 1 }); });
+addEventListener('keyup', e => { const k = KEYS[e.code]; if (k) events.push({ k, on: 0 }); });
+addEventListener('blur', () => { up(); for (let b = 0; b < 12; b++) if (frame.held >> b & 1) events.push({ k: 1 << b, on: 0 }); });
+// sound
+let ac;
+function wake() { try { ac = ac || new AudioContext(); if (ac.state === 'suspended') ac.resume(); } catch {} }
+W.sound = pcm => {
+  if (!ac) return;
+  const b = ac.createBuffer(1, pcm.length, 22050), d = b.getChannelData(0);
+  for (let i = 0; i < pcm.length; i++) d[i] = pcm[i] / 32768 * .8;
+  const s = ac.createBufferSource(); s.buffer = b; s.connect(ac.destination); s.start();
+};
+// saves
+W.store = d => { try { localStorage.whiskerFields = btoa(String.fromCharCode(...d)); } catch {} };
+W.load = () => { try { return Uint8Array.from(atob(localStorage.whiskerFields || ''), c => c.charCodeAt(0)); } catch { return null; } };
+document.addEventListener('visibilitychange', () => { if (document.hidden && W.ready) Module._webSuspend(); });
+addEventListener('pagehide', () => { if (W.ready) Module._webSuspend(); });
+var Module = { noInitialRun: true, onRuntimeInitialized() {
+  Promise.all([document.fonts.load('20px Fredoka'), ...SPRITES.map(async (s, i) => { const im = new Image(); im.src = 'data:image/png;base64,' + s; await im.decode(); W.img[i] = im; })])
+    .then(() => { W.ready = true; callMain([]); })
+    .catch(e => { document.getElementById('help').textContent = 'The game could not start: ' + e; });
+} };
+</script>
+<script>@CODE@</script>
+</body>
+</html>
