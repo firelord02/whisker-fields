@@ -15,6 +15,20 @@ A wrong cat costs one of three hearts. Options turn off hearts, automatic X mark
 
 ## Install
 
+### With a QR code (no SD card reader needed)
+
+Open FBI on the 3DS, choose **Remote Install**, then **Scan QR Code**, and scan this:
+
+<img src="docs/qr-fbi.png" width="280" alt="QR code for installing with FBI">
+
+### With Universal-Updater
+
+Open Settings, choose **Select UniStore**, tap **+** and scan this. Then switch to the Whisker Fields store and install from there. Updates show up in the same place.
+
+<img src="docs/qr-universal-updater.png" width="280" alt="QR code for adding the store to Universal-Updater">
+
+### By hand
+
 - `dist/whisker-fields.cia`: install with FBI. It appears on the HOME Menu.
 - `dist/whisker-fields.3dsx`: copy to `/3ds/` and open it from the Homebrew Launcher.
 
