@@ -123,7 +123,7 @@ static bool endless;        // the open board is an endless puzzle
 static Puzzle ePuz;
 static int newRank = -1;    // place of the time just set, or -1
 static bool useCursor;
-static double now, animAt, wrongAt, missAt = -9, endAt, resetArm;
+static double now, animAt, wrongAt, endAt, resetArm;
 static int animCell = -1;
 static char msg[200];
 static int mood;            // sprite index of the big cat
@@ -173,12 +173,11 @@ static void openBoard(const Puzzle *p, bool isEndless, const Slot *resume) {
 		g.hearts = resume->hearts; g.mistakes = resume->mistakes; g.hints = resume->hints; g.time = resume->time;
 		if (g.hearts < 1 || g.hearts > MAX_HEARTS) g.hearts = MAX_HEARTS;
 		memcpy(g.mark, resume->mark, MAXC);
-		gameDropWrongX(&g);
 	}
 	hint.active = false;
-	animCell = -1; wrongAt = missAt = -9; endAt = 0; resetArm = -9; curCell = 0; newRank = -1;
+	animCell = -1; wrongAt = -9; endAt = 0; resetArm = -9; curCell = 0; newRank = -1;
 	say(sprites_big_normal_idx, resume ? "Welcome back! Your board is just how you left it."
-		: endless ? "The clock is ticking! Every hint or mistake adds 30 seconds."
+		: endless ? "The clock is ticking! Hints and wrong cats each add 30 seconds."
 		: sv.cycle ? "Tap once for an X. Tap again to place a cat." : "Tap once for an X. Double-tap to place a cat.");
 	screen = SC_GAME;
 }
@@ -299,7 +298,7 @@ static void drawTop(void) {
 			"Give every color exactly one cat. Every row and every column gets exactly one cat too.",
 			"Cats need their space! No cat may sit in the 8 cells around another cat, not even corner to corner.",
 			"Tap: X    Double-tap: cat\nTap again: clear\nSwipe: many X marks\nD-pad + A works too.",
-			"A wrong cat or a wrong X costs a heart. You never have to guess, so look for the next sure step. Stuck? Tap Hint!"};
+			"A wrong cat costs a heart. You never have to guess, so look for the next sure step. Stuck? Tap Hint!"};
 		static const int M[] = {sprites_big_happy_idx, sprites_big_angry_idx, sprites_big_normal_idx, sprites_big_think_idx};
 		text(200, 14, .95f, INK, 1, "How to play");
 		sprite(M[helpPage], 76, 140 + bob, 1);
@@ -366,12 +365,7 @@ static void onEvent(int ev, int cell) {
 			wrongAt = now; audioPlay(SND_HISS);
 			say(sprites_big_angry_idx, "Hiss! Not there. You lost a heart, but now you know that cell is an X.");
 			break;
-		case EV_WRONGX:
-			wrongAt = missAt = now; audioPlay(SND_HISS);
-			say(sprites_big_angry_idx, "Hey, a cat belongs there! That X was wrong and cost you a heart.");
-			break;
 		case EV_LOST:
-			if (g.missCell == cell) missAt = now;
 			wrongAt = endAt = now; audioPlay(SND_LOSE);
 			say(sprites_big_sad_idx, "Out of hearts. Every puzzle can be solved without guessing. Try again!");
 			saveWrite();
@@ -398,13 +392,7 @@ static void onEvent(int ev, int cell) {
 	}
 }
 
-static bool settle(int except) { // true when an earlier X turned out wrong
-	int ev = gameSettle(&g, except);
-	if (ev) onEvent(ev, g.missCell);
-	return ev != EV_NONE;
-}
 static void doHint(void) {
-	if (settle(-1)) return;
 	if (hint.active) {
 		int c = hint.cell, ev = gameApplyHint(&g, &hint);
 		hint.active = false;
@@ -419,7 +407,6 @@ static void doUndo(void) {
 	if (gameUndo(&g)) { audioPlay(SND_UNTICK); say(sprites_big_normal_idx, "Went back one step."); }
 }
 static void leaveGame(void) {
-	gameSettle(&g, -1);
 	saveWrite();
 	page = level / PER_PAGE; selLevel = level % PER_PAGE;
 	screen = endless ? SC_ENDLESS : SC_LEVELS;
@@ -447,7 +434,6 @@ static void drawGame(void) {
 		int c;
 		if (touchDown && (c = cellAt(tp.px, tp.py, bx, by, cs, n)) >= 0) {
 			useCursor = false;
-			settle(c);
 			onEvent(gameTouch(&g, c, now), c);
 		} else if (touchDown) g.strokeMode = -1;
 		else if (kHeld & KEY_TOUCH) { // swipe: visit every cell between the two samples
@@ -455,7 +441,7 @@ static void drawGame(void) {
 			for (int i = 1; i <= k; i++)
 				if ((c = cellAt(tpPrev.px + dx * i / (float)k, tpPrev.py + dy * i / (float)k, bx, by, cs, n)) >= 0) {
 					int ev = gameSwipe(&g, c);
-					if (ev) onEvent(ev, ev == EV_WRONGX || ev == EV_LOST ? g.missCell : c);
+					if (ev) onEvent(ev, c);
 				}
 		}
 		u32 rep = hidKeysDownRepeat();
@@ -470,11 +456,9 @@ static void drawGame(void) {
 			}
 			useCursor = true;
 		}
-		if (kDown & KEY_A) { if (useCursor) { settle(curCell); onEvent(gameTouch(&g, curCell, now), curCell); } useCursor = true; }
+		if (kDown & KEY_A) { if (useCursor) onEvent(gameTouch(&g, curCell, now), curCell); useCursor = true; }
 		if (kDown & KEY_B) doUndo();
 		if (kDown & KEY_X) doHint();
-		int late = gameTick(&g, now);
-		if (late) onEvent(late, g.missCell);
 	}
 
 	float shake = now - wrongAt < .4 ? sinf((now - wrongAt) * 60) * 4 * (1 - (now - wrongAt) / .4) : 0;
@@ -489,10 +473,6 @@ static void drawGame(void) {
 			if (hint.elim[c]) box(x, y, cs, cs, RGBA(0xE02020, 150));
 			else if (hint.focus[c]) box(x, y, cs, cs, RGBA(0xFFFFFF, 90 + 60 * sinf(now * 6)));
 			else box(x, y, cs, cs, RGBA(INKHEX, 90));
-		}
-		if (c == g.missCell && g.mark[c] != M_CAT) { // the player now knows a cat goes here
-			if (now - missAt < .8) box(x, y, cs, cs, RGBA(0xE02020, 200 * (1 - (now - missAt) / .8)));
-			for (int i = 0; i < 2; i++) { box(x + 2, y + 2 + i * (cs - 6), cs - 5, 2, RGB(0xD64545)); box(x + 2 + i * (cs - 7), y + 2, 2, cs - 4, RGB(0xD64545)); }
 		}
 		if (g.mark[c] == M_CAT) {
 			float s = 1;
@@ -580,7 +560,7 @@ static void drawEndless(void) {
 	} else fresh = button(40, 40, 240, 60, BUTTER, -1, "New puzzle") || (kDown & KEY_A);
 	panel(40, 136, 240, 46, 8, CREAM);
 	text(160, 141, .5f, INK, 1, "Every puzzle is new. Beat your best time!");
-	text(160, 159, .5f, SOFT, 1, "Hint: +%ds   Mistake: +%ds", PENALTY, PENALTY);
+	text(160, 159, .5f, SOFT, 1, "Hint: +%ds   Wrong cat: +%ds", PENALTY, PENALTY);
 	bool back = button(110, 200, 100, 28, LILAC, -1, "Back") || (kDown & KEY_B);
 	if (go) openEndless();
 	else if (fresh) startMaking();
@@ -652,7 +632,7 @@ static void toggle(float y, const char *name, const char *desc, u8 *v, const cha
 }
 static void drawOptions(void) {
 	panel(6, 5, 308, 186, 10, CREAM);
-	toggle(8, "Hearts", "A wrong cat or X costs one of 3 hearts", &sv.hearts, "On", "Off");
+	toggle(8, "Hearts", "A wrong cat costs one of 3 hearts", &sv.hearts, "On", "Off");
 	toggle(54, "Auto X", "Cross out cells blocked by a cat", &sv.autoX, "On", "Off");
 	toggle(100, "Tap an X to", sv.cycle ? "Any second tap places the cat" : "Quick double-tap places the cat", &sv.cycle, "Cat", "Clear");
 	u8 snd = !sv.muted;

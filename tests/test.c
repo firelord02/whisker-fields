@@ -60,7 +60,7 @@ static void controls(void) {
 	gameStart(&g, p, (Rules){true, true, false});
 	CHECK(gameTouch(&g, bad, 1) == EV_MARK && g.mark[bad] == M_X);
 	CHECK(gameTouch(&g, bad, 3) == EV_UNMARK && g.mark[bad] == M_NONE);   // slow tap clears
-	CHECK(gameTouch(&g, good, 5) == EV_MARK && gameTick(&g, 5.1) == EV_NONE);
+	CHECK(gameTouch(&g, good, 5) == EV_MARK);
 	CHECK(gameTouch(&g, good, 5.2) == EV_CAT && g.mark[good] == M_CAT);   // double tap places
 	CHECK(gameTouch(&g, bad, 6) == EV_BLOCKED && g.mark[bad] == M_NONE);  // same row is locked
 	CHECK(gameUndo(&g) && g.mark[good] == M_NONE);                        // one undo for both taps
@@ -76,7 +76,6 @@ static void controls(void) {
 	CHECK(gameTouch(&g, good, 4) == EV_NONE);
 	// swipe
 	gameReset(&g);
-	g.rules.hearts = false; // swipes across a cat's cell are tested below
 	gameTouch(&g, 0, 1); gameSwipe(&g, 1); gameSwipe(&g, 2);
 	CHECK(g.mark[0] == M_X && g.mark[1] == M_X && g.mark[2] == M_X);
 	gameTouch(&g, 1, 1.2); // quick tap after a swipe is not a double tap
@@ -85,7 +84,6 @@ static void controls(void) {
 	gameUndo(&g); CHECK(g.mark[1] == M_X && g.mark[2] == M_X);
 	gameUndo(&g); CHECK(g.mark[0] == M_NONE && g.mark[2] == M_NONE);
 	// hints point out mistakes
-	g.rules.hearts = false;
 	gameTouch(&g, good, 1); CHECK(gameHint(&g, &h) && h.fix && h.cell == good);
 	gameApplyHint(&g, &h); CHECK(g.mark[good] == M_NONE);
 	// cycle mode, and hearts off
@@ -93,34 +91,16 @@ static void controls(void) {
 	CHECK(gameTouch(&g, bad, 1) == EV_MARK && gameTouch(&g, bad, 5) == EV_CAT && g.hearts == 3);
 	gameTouch(&g, good, 6); CHECK(gameTouch(&g, good, 9) == EV_CAT && gameConflict(&g, good) && gameConflict(&g, bad));
 	CHECK(gameTouch(&g, bad, 12) == EV_REMOVE);
-	// a wrong X costs a heart, but only when it is not the first half of a double tap
+	// X marks are the player's own notes: never added for them, never judged
 	gameStart(&g, p, (Rules){true, false, false});
-	gameTouch(&g, bad, 1); CHECK(gameTick(&g, 9) == EV_NONE && g.hearts == 3);
-	gameTouch(&g, good, 10); CHECK(gameTick(&g, 10.3) == EV_NONE && g.hearts == 3);
-	CHECK(gameTick(&g, 10.5) == EV_WRONGX && g.hearts == 2 && g.mark[good] == M_NONE && g.missCell == good);
-	CHECK(gameTick(&g, 11) == EV_NONE && g.hearts == 2);                  // charged once
-	gameTouch(&g, good, 12); CHECK(gameTouch(&g, good, 12.3) == EV_CAT && gameTick(&g, 20) == EV_NONE && g.hearts == 2);
-	CHECK(gameTouch(&g, bad, 21) == EV_UNMARK);                           // no automatic X marks
-	for (int c = 0; c < n * n; c++) CHECK(g.mark[c] == (c == good ? M_CAT : M_NONE));
-	CHECK(gameTouch(&g, bad, 22) == EV_MARK);                             // blocked cells take an X by hand
 	int g2 = n + p->sol[1] - '0';
-	gameTouch(&g, g2, 30); CHECK(gameSettle(&g, g2) == EV_NONE && gameSettle(&g, bad) == EV_WRONGX && g.hearts == 1);
-	gameTouch(&g, g2, 40); CHECK(gameUndo(&g) && gameTick(&g, 50) == EV_NONE && g.hearts == 1);
-	gameTouch(&g, g2, 60); CHECK(gameTick(&g, 61) == EV_LOST && g.status == ST_LOST);
-	// swiping over a cat's cell costs one heart and ends the swipe
-	gameStart(&g, p, (Rules){true, false, false});
-	int side = good ? good - 1 : 1, far = good ? good : 2;
-	gameTouch(&g, side, 1);
-	if (good) CHECK(gameSwipe(&g, far) == EV_WRONGX && gameSwipe(&g, side + n) == EV_NONE && g.hearts == 2);
-	gameStart(&g, p, (Rules){true, false, false});
-	gameTouch(&g, good, 1); CHECK(gameSwipe(&g, side) == EV_WRONGX && g.mark[side] == M_NONE && g.hearts == 2);
-	// cycle mode waits for the next move; hearts off never charges
-	gameStart(&g, p, (Rules){true, false, true});
-	gameTouch(&g, good, 1); CHECK(gameTick(&g, 9) == EV_NONE && gameTouch(&g, good, 9) == EV_CAT && g.hearts == 3);
-	gameTouch(&g, g2, 20); CHECK(gameSettle(&g, bad) == EV_WRONGX);
-	gameStart(&g, p, (Rules){false, false, false});
-	gameTouch(&g, good, 1); CHECK(gameTick(&g, 9) == EV_NONE && g.mark[good] == M_X && g.hearts == 3);
-	g.rules.hearts = true; gameDropWrongX(&g); CHECK(g.mark[good] == M_NONE);
+	gameTouch(&g, good, 1); gameTouch(&g, good, 1.2);
+	for (int c = 0; c < n * n; c++) CHECK(g.mark[c] == (c == good ? M_CAT : M_NONE));
+	CHECK(gameTouch(&g, bad, 5) == EV_MARK);                              // blocked cells take an X by hand
+	CHECK(gameTouch(&g, g2, 10) == EV_MARK && gameTouch(&g, bad, 20) == EV_UNMARK);
+	CHECK(g.mark[g2] == M_X && g.hearts == 3 && g.mistakes == 0);
+	gameTouch(&g, n, 30); for (int c = n; c < 2 * n; c++) gameSwipe(&g, c); // a swipe over the cat's cell
+	CHECK(g.mark[g2] != M_CAT && g.hearts == 3 && g.mistakes == 0 && g.status == ST_PLAY);
 	// a perfect game wins with three stars
 	gameStart(&g, p, (Rules){true, true, false});
 	int ev = 0;
