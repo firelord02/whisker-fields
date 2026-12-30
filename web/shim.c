@@ -34,7 +34,7 @@ void C2D_DrawTriangle(float x0, float y0, u32 c0, float x1, float y1, u32 c1, fl
 	(void)c1; (void)c2; (void)z; jsTri(x0, y0, x1, y1, x2, y2, c0);
 }
 C2D_Image C2D_SpriteSheetGetImage(C2D_SpriteSheet s, int i) {
-	static Tex3DS_SubTexture st[64];
+	static Tex3DS_SubTexture st[96];
 	(void)s;
 	int wh = jsImageSize(i);
 	st[i] = (Tex3DS_SubTexture){wh >> 16, wh & 0xFFFF, i};

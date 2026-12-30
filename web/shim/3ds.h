@@ -11,8 +11,8 @@ typedef int16_t s16; typedef int32_t Result;
 #define R_FAILED(r) ((r) < 0)
 #define BIT(n) (1u << (n))
 enum {
-	KEY_A = BIT(0), KEY_B = BIT(1), KEY_START = BIT(3), KEY_RIGHT = BIT(4), KEY_LEFT = BIT(5),
-	KEY_UP = BIT(6), KEY_DOWN = BIT(7), KEY_R = BIT(8), KEY_L = BIT(9), KEY_X = BIT(10), KEY_TOUCH = BIT(20)
+	KEY_A = BIT(0), KEY_B = BIT(1), KEY_SELECT = BIT(2), KEY_START = BIT(3), KEY_RIGHT = BIT(4), KEY_LEFT = BIT(5),
+	KEY_UP = BIT(6), KEY_DOWN = BIT(7), KEY_R = BIT(8), KEY_L = BIT(9), KEY_X = BIT(10), KEY_Y = BIT(11), KEY_TOUCH = BIT(20)
 };
 typedef struct { u16 px, py; } touchPosition;
 void hidScanInput(void);

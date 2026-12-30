@@ -16,7 +16,7 @@ p { margin: 4px 12px 0; text-align: center; }
 <body>
 <canvas id="top"></canvas>
 <canvas id="bot"></canvas>
-<p id="help">Click: X &nbsp; Double-click: cat &nbsp; Drag: many X marks &nbsp; | &nbsp; Keys: arrows + Enter, U undo, H hint, Esc levels</p>
+<p id="help">Click: X &nbsp; Double-click: cat &nbsp; Drag: many X marks &nbsp; | &nbsp; Keys: arrows + Enter, U undo, H hint, M jukebox, Esc levels</p>
 <script>
 const W = { img: [], ctx: [], scale: 1, down: 0, held: 0, off: 0, x: 0, y: 0, cache: new Map() };
 const SPRITES = @SPRITES@;
@@ -73,9 +73,9 @@ W.text = (s, x, y, sc, c, center, wrap) => {
   }
 };
 // input: presses are kept until the game has seen them, so quick clicks never get lost
-const A = 1, B = 2, START = 8, RIGHT = 16, LEFT = 32, UP = 64, DOWN = 128, R = 256, L = 512, X = 1024, TOUCH = 1 << 20;
+const A = 1, B = 2, START = 8, RIGHT = 16, LEFT = 32, UP = 64, DOWN = 128, R = 256, L = 512, X = 1024, Y = 2048, SELECT = 4, TOUCH = 1 << 20;
 const KEYS = { ArrowUp: UP, ArrowDown: DOWN, ArrowLeft: LEFT, ArrowRight: RIGHT, Enter: A, NumpadEnter: A, Space: A, KeyA: A,
-  KeyU: B, KeyB: B, Backspace: B, KeyH: X, KeyX: X, Escape: START, KeyQ: L, PageUp: L, KeyE: R, PageDown: R };
+  KeyU: B, KeyB: B, Backspace: B, KeyH: X, KeyX: X, Escape: START, KeyM: SELECT, KeyV: Y, KeyQ: L, PageUp: L, KeyE: R, PageDown: R };
 let events = [], frame = { down: 0, held: 0 };
 W.keys = what => {
   if (what === 0) { // one step: take events until the same key would change twice
@@ -103,9 +103,27 @@ bot.addEventListener('contextmenu', e => e.preventDefault());
 addEventListener('keydown', e => { const k = KEYS[e.code]; if (!k || e.ctrlKey || e.metaKey || e.altKey) return; e.preventDefault(); wake(); if (!e.repeat) events.push({ k, on: 1 }); });
 addEventListener('keyup', e => { const k = KEYS[e.code]; if (k) events.push({ k, on: 0 }); });
 addEventListener('blur', () => { up(); for (let b = 0; b < 12; b++) if (frame.held >> b & 1) events.push({ k: 1 << b, on: 0 }); });
+// music: browsers only allow sound after the first click or key, so sync() runs on each of those
+const SONGS = @SONGS@;
+W.music = { el: new Audio(), on: false, cur: -1, broken: false, ready: false,
+  play(i) {
+    if (i !== this.cur) {
+      if (this.url) URL.revokeObjectURL(this.url);
+      this.url = URL.createObjectURL(new Blob([Uint8Array.from(atob(SONGS[i]), c => c.charCodeAt(0))], { type: 'audio/ogg' }));
+      this.el.src = this.url; this.cur = i;
+    } else this.el.currentTime = 0;
+    this.on = true; this.sync();
+  },
+  pause(p) { this.on = !p; this.sync(); },
+  sync() {
+    if (!this.on || document.hidden) this.el.pause();
+    else if (this.el.paused && !this.el.ended && this.cur >= 0) this.el.play().catch(() => {}); // refused until the first click
+  } };
+W.music.el.addEventListener('error', () => { W.music.broken = true; });
+document.addEventListener('visibilitychange', () => W.music.sync());
 // sound
 let ac;
-function wake() { try { ac = ac || new AudioContext(); if (ac.state === 'suspended') ac.resume(); } catch {} }
+function wake() { try { ac = ac || new AudioContext(); if (ac.state === 'suspended') ac.resume(); } catch {} W.music.sync(); }
 W.sound = pcm => {
   if (!ac) return;
   const b = ac.createBuffer(1, pcm.length, 22050), d = b.getChannelData(0);

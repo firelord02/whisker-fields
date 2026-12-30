@@ -10,6 +10,8 @@
 #include "levels.h"
 #include "make.h"
 #include "audio.h"
+#include "music.h"
+#include <stddef.h>
 #include "sprites.h"
 
 #define RGB(h) C2D_Color32((h) >> 16 & 255, (h) >> 8 & 255, (h) & 255, 255)
@@ -37,7 +39,7 @@ static const u32 TIERCOL[NUM_TIERS] = {0x9BDDB0, 0x9FD6F2, 0xCFC0F5, 0xF9B4C0, 0
 static const u32 REGCOL[MAXN] = {0xF28B82, 0xFBC46D, 0xFFF09A, 0xA8D672, 0x4DB6A4, 0x8FD8F2, 0x7F9DF0, 0xC49AEE, 0xF7AFD3, 0xC9B49C};
 static const int CELL[] = {44, 37, 32, 28, 25, 22};
 
-enum { SC_TITLE, SC_LEVELS, SC_GAME, SC_OPTIONS, SC_HELP, SC_ENDLESS, SC_MAKING };
+enum { SC_TITLE, SC_LEVELS, SC_GAME, SC_OPTIONS, SC_HELP, SC_ENDLESS, SC_MAKING, SC_JUKEBOX };
 
 // ---- save data -------------------------------------------------------------
 #define SAVE_DIR "sdmc:/3ds/whisker-fields"
@@ -62,7 +64,9 @@ typedef struct {
 	Score top[TOP_TIMES];   // best endless times, fastest first; time 0 = empty
 	u32 solved, totalTime;  // endless totals
 	u16 lastTime;
+	u8 song, musicOff, order, volume; // added in version 4
 } Save;
+#define SAVE3_SIZE ((offsetof(Save, song) + 3) & ~3u) // versions 2 and 3 stop before the music settings
 static Save sv;
 
 // Version 1 had 150 levels and one board.
@@ -82,8 +86,9 @@ static int newId(int old) { return old / 30 * PER_TIER + old % 30; }
 static void saveDefaults(void) {
 	memset(&sv, 0, sizeof sv);
 	memcpy(sv.magic, "WHSK", 4);
-	sv.version = 3;
+	sv.version = 4;
 	sv.hearts = 1;
+	sv.volume = 1;
 }
 static bool endlessValid(void) {
 	int n = ENDLESS_N;
@@ -100,9 +105,15 @@ static void saveLoad(void) {
 	if (f) fclose(f);
 	saveDefaults();
 	if (got < 8 || memcmp(b.v1.magic, "WHSK", 4)) return;
-	if ((b.v1.version == 2 || b.v1.version == 3) && got == sizeof(Save) && b.now.last >= 0 && b.now.last < NUM_LEVELS) {
+	bool v3 = (b.v1.version == 2 || b.v1.version == 3) && got == SAVE3_SIZE;
+	if ((v3 || (b.v1.version == 4 && got == sizeof(Save))) && b.now.last >= 0 && b.now.last < NUM_LEVELS) {
 		sv = b.now;
-		if (sv.version == 2) { sv.version = 3; sv.autoX = 0; } // X marks became the player's job
+		if (sv.version == 2) sv.autoX = 0; // X marks became the player's job
+		if (v3) { sv.song = sv.musicOff = sv.order = 0; sv.volume = 1; }
+		sv.version = 4;
+		if (sv.song >= NUM_TRACKS) sv.song = 0;
+		if (sv.order >= NUM_ORDERS) sv.order = 0;
+		if (sv.volume >= NUM_VOLUMES) sv.volume = 1;
 		if (sv.en.active && !endlessValid()) sv.en.active = 0;
 	} else if (b.v1.version == 1 && got == sizeof(SaveV1) && b.v1.last >= 0 && b.v1.last < OLD_LEVELS) {
 		const SaveV1 *o = &b.v1;
@@ -123,6 +134,7 @@ static bool endless;        // the open board is an endless puzzle
 static Puzzle ePuz;
 static int newRank = -1;    // place of the time just set, or -1
 static bool useCursor;
+static int jukeFrom, jukeSel;  // the screen to go back to, and the song under the cursor
 static double now, animAt, wrongAt, endAt, resetArm;
 static int animCell = -1;
 static char msg[200];
@@ -146,6 +158,7 @@ static void saveWrite(void) {
 		memcpy(s->mark, g.mark, MAXC);
 		if (!endless) sv.last = level;
 	}
+	sv.song = musicTrack; sv.musicOff = musicPaused; sv.order = musicOrder;
 	mkdir("sdmc:/3ds", 0777);
 	mkdir(SAVE_DIR, 0777);
 	FILE *f = fopen(SAVE_TMP, "wb");
@@ -159,6 +172,12 @@ static void saveWrite(void) {
 static void onApt(APT_HookType h, void *arg) {
 	(void)arg;
 	if (h == APTHOOK_ONSUSPEND || h == APTHOOK_ONSLEEP) saveWrite();
+}
+
+static void openJukebox(void) {
+	jukeFrom = screen; jukeSel = musicTrack;
+	g.strokeMode = -1;         // the finger that comes back must not draw on the board
+	screen = SC_JUKEBOX;
 }
 
 static void say(int cat, const char *s) { mood = cat; snprintf(msg, sizeof msg, "%s", s); }
@@ -258,6 +277,13 @@ static bool button(float x, float y, float w, float h, u32 col, int icon, const 
 	if (p) { useCursor = false; audioPlay(SND_CLICK); }
 	return p;
 }
+// The colorful jukebox button.
+static bool jukeButton(float x, float y, float w, float h) {
+	bool p = button(x, y, w, h, CREAM, -1, "");
+	sprite(sprites_juke_s_idx, x + w / 2, y + h / 2 - 7 + (musicPaused ? 0 : sinf(now * 5) * 1.2f), 1);
+	text(x + w / 2, y + h / 2 + 5, .5f, INK, 1, "Jukebox");
+	return p || (kDown & KEY_SELECT);
+}
 static void dotPattern(float w) {
 	for (int y = 0; y < 7; y++) for (int x = 0; x * 40 < w + 40; x++)
 		tinted(sprites_dot_idx, x * 40 + (y & 1 ? 20 : 0), y * 40, 1, WHITE);
@@ -270,6 +296,45 @@ static void bubble(float x, float y, float w, float h) {
 }
 
 // ---- top screen ------------------------------------------------------------------
+static void drawTopJukebox(void) {
+	const Track *t = &TRACKS[musicTrack];
+	bool on = !musicPaused && musicWorks();
+	float beat = on ? now * 5.5f : 0;
+	sprite(sprites_juke_idx, 78, 88, 1);
+	// the record turns and the lights run around the arch
+	for (int i = 0; i < 2; i++) C2D_DrawCircleSolid(78 + cosf(beat * .4f + i * 3.1416f) * 9, 75 + sinf(beat * .4f + i * 3.1416f) * 9, 0.5f, 2, CREAM);
+	static const u32 L[] = {0xF07F7F, 0x9BDDB0, 0x7F9DF0, 0xFFFFFF};
+	for (int i = 0; i < 9; i++) {
+		float a = 3.1416f * (1 + i / 8.f);
+		C2D_DrawCircleSolid(78 + cosf(a) * 40, 78 + sinf(a) * 40, 0.5f, 3.2f, RGB(L[(i + (int)(beat / 3)) % 4]));
+	}
+	if (on) for (int i = 0; i < 3; i++) { // notes float up
+		float k = fmodf(now * .35f + i / 3.f, 1);
+		tinted(sprites_i_note_idx, 24 + i * 52 + sinf(k * 9 + i) * 6, 70 - k * 62, .9f, RGBA(INKHEX, (int)(200 * (1 - k))));
+	}
+	sprite(on ? sprites_mid_cream_idx : sprites_mid_gray_idx, 352 + sinf(beat) * 4, 128 - fabsf(sinf(beat)) * 5, 1);
+	panel(150, 12, 238, 74, 12, WHITE);
+	text(162, 16, .5f, RUST, 0, !musicWorks() ? "No sound" : on ? "Now playing" : "Paused");
+	text(162, 31, .75f, INK, 0, "%s", t->title);
+	text(162, 58, .55f, SOFT, 0, "by %s", t->artist);
+	if (musicWorks()) {
+		float pos, len; char a[16], b[16];
+		musicClock(&pos, &len);
+		clockText(a, sizeof a, pos); clockText(b, sizeof b, len);
+		rbox(154, 108, 150, 10, 5, INK);
+		float w = len > 0 ? 146 * fminf(1, pos / len) : 0;
+		rbox(156, 110, 146, 6, 3, CREAM);
+		if (w > 6) rbox(156, 110, w, 6, 3, RGB(0xEE8093));
+		text(156, 121, .5f, INK, 0, "%s", a);
+		text(302 - textW(b, .5f), 121, .5f, INK, 0, "%s", b);
+	} else wrapped(154, 94, 156, .45f, INK, "On a 3DS, open Rosalina (L + Down + Select), then Miscellaneous options, Dump DSP firmware.");
+	rbox(0, 178, 400, 62, 0, CREAM); box(0, 176, 400, 2, INK);
+	char c[96]; snprintf(c, sizeof c, "%s by %s | %s", t->title, t->artist, t->bySa ? "https://purrplecat.com" : "freemusicarchive.org/music/holiznacc0");
+	text(200, 180, .46f, INK, 1, "%s", c);
+	text(200, 193, .46f, INK, 1, t->bySa ? "Music promoted by https://www.free-stock-music.com" : "From the album \"Lo-Fi And Chill\", shared with everyone. Thank you!");
+	text(200, 206, .46f, INK, 1, t->bySa ? "Creative Commons Attribution-ShareAlike 3.0 Unported (CC BY-SA 3.0)" : "Creative Commons Zero (CC0 1.0)");
+	text(200, 219, .46f, SOFT, 1, t->bySa ? "https://creativecommons.org/licenses/by-sa/3.0/deed.en_US" : "https://creativecommons.org/publicdomain/zero/1.0/");
+}
 static void drawTop(void) {
 	C2D_TargetClear(top, MINT);
 	C2D_SceneBegin(top);
@@ -293,6 +358,8 @@ static void drawTop(void) {
 		bubble(152, 92, 236, 126);
 		wrapped(164, 101, 214, .62f, INK, hint.active ? hint.text : msg);
 		if (hint.active) text(164, 194, .5f, RUST, 0, "Press Hint again to do it.");
+	} else if (screen == SC_JUKEBOX) {
+		drawTopJukebox();
 	} else if (screen == SC_HELP) {
 		static const char *H[] = {
 			"Give every color exactly one cat. Every row and every column gets exactly one cat too.",
@@ -499,11 +566,12 @@ static void drawGame(void) {
 	}
 
 	bool play = g.status == ST_PLAY;
-	if (button(246, 10, 66, 47, LEAF, sprites_i_undo_idx, "Undo") && play) doUndo();
-	if (button(246, 68, 66, 47, BUTTER, sprites_i_bulb_idx, "Hint") && play) doHint();
+	if (button(246, 6, 66, 40, LEAF, sprites_i_undo_idx, "Undo") && play) doUndo();
+	if (button(246, 53, 66, 40, BUTTER, sprites_i_bulb_idx, "Hint") && play) doHint();
 	bool armed = now - resetArm < 2.5;
-	if (button(246, 126, 66, 47, armed ? ALERT : LILAC, sprites_i_reset_idx, armed ? "Sure?" : "Reset") && play) doReset();
-	if ((button(246, 184, 66, 47, PINK, sprites_i_menu_idx, endless ? "Scores" : "Levels") || (kDown & KEY_START)) && play) { leaveGame(); return; }
+	if (button(246, 100, 66, 40, armed ? ALERT : LILAC, sprites_i_reset_idx, armed ? "Sure?" : "Reset") && play) doReset();
+	if (jukeButton(246, 194, 66, 40) && play) { openJukebox(); return; }
+	if ((button(246, 147, 66, 40, PINK, sprites_i_menu_idx, endless ? "Scores" : "Levels") || (kDown & KEY_START)) && play) { leaveGame(); return; }
 
 	if (!play && now - endAt > 1.1) {
 		bool won = g.status == ST_WON, more = level + 1 < NUM_LEVELS;
@@ -540,13 +608,55 @@ static void drawTitle(void) {
 	bool a = button(40, 18, 240, 46, PEACH, -1, b) || (kDown & (KEY_A | KEY_START));
 	bool lv = button(40, 76, 240, 40, LEAF, -1, "Choose a level");
 	bool en = button(40, 128, 240, 40, BUTTER, -1, "Endless 10x10");
-	bool hp = button(40, 182, 114, 38, LILAC, -1, "How to play");
-	bool op = button(166, 182, 114, 38, PINK, -1, "Options");
+	bool hp = button(40, 181, 72, 44, LILAC, sprites_i_help_idx, "How to");
+	bool jk = jukeButton(124, 181, 72, 44);
+	bool op = button(208, 181, 72, 44, PINK, sprites_i_gear_idx, "Options");
 	if (a) openLevel(next, sv.lv.active);
 	else if (lv) { page = next / PER_PAGE; selLevel = next % PER_PAGE; screen = SC_LEVELS; }
 	else if (en) { newRank = -1; screen = SC_ENDLESS; }
 	else if (hp) { helpPage = 0; screen = SC_HELP; }
+	else if (jk) openJukebox();
 	else if (op) screen = SC_OPTIONS;
+}
+
+static void drawJukebox(void) {
+	dotPattern(320);
+	int pick = -1;
+	u32 rep = hidKeysDownRepeat();
+	if (rep & (KEY_UP | KEY_DOWN)) {
+		if (useCursor) jukeSel = (jukeSel + (rep & KEY_DOWN ? 1 : NUM_TRACKS - 1)) % NUM_TRACKS;
+		useCursor = true;
+	}
+	for (int i = 0; i < NUM_TRACKS; i++) {
+		const Track *t = &TRACKS[i];
+		float y = 7 + i * 29;
+		bool cur = i == musicTrack;
+		if (useCursor && i == jukeSel) rbox(4, y - 4, 312, 31, 8, RGB(0xD64545));
+		panel(8, y, 304, 23, 6, cur ? BUTTER : CREAM);
+		if (cur) sprite(sprites_cat8_orange_idx + i % 4, 23, y + 11 - (musicPaused ? 0 : fabsf(sinf(now * 5.5f)) * 3), .9f);
+		else tinted(sprites_i_note_idx, 23, y + 12, .7f, SOFT);
+		text(40, y + 2, .6f, INK, 0, "%s", t->title);
+		text(302 - textW(t->artist, .5f), y + 5, .5f, SOFT, 0, "%s", t->artist);
+		if (hit(8, y, 304, 23)) { useCursor = false; pick = i; }
+	}
+	if (kDown & KEY_A) { pick = useCursor ? jukeSel : musicTrack; useCursor = true; }
+	if (pick >= 0) {
+		if (pick == musicTrack) musicPause(!musicPaused);
+		else musicPlay(pick);
+	}
+	static const char *ORDER[NUM_ORDERS] = {"In order", "Shuffle", "One song"}, *VOLUME[NUM_VOLUMES] = {"Low", "Mid", "High"};
+	static const int OICON[NUM_ORDERS] = {sprites_i_order_idx, sprites_i_shuffle_idx, sprites_i_repeat_idx};
+	bool prev = button(8, 189, 40, 44, LEAF, sprites_i_prev_idx, "Prev") || (kDown & KEY_L);
+	bool play = button(56, 189, 48, 44, PEACH, musicPaused ? sprites_i_play_idx : sprites_i_pause_idx, musicPaused ? "Play" : "Pause") || (kDown & KEY_START);
+	bool next = button(112, 189, 40, 44, LEAF, sprites_i_next_idx, "Next") || (kDown & KEY_R);
+	bool ord = button(160, 189, 62, 44, LILAC, OICON[musicOrder], ORDER[musicOrder]) || (kDown & KEY_X);
+	bool vol = button(230, 189, 36, 44, BUTTER, sprites_i_volume_idx, VOLUME[sv.volume]) || (kDown & KEY_Y);
+	bool back = button(274, 189, 38, 44, PINK, sprites_i_back_idx, "Back") || (kDown & (KEY_B | KEY_SELECT));
+	if (prev || next) { musicSkip(next ? 1 : -1); jukeSel = musicTrack; }
+	else if (play) musicPause(!musicPaused);
+	else if (ord) musicOrder = (musicOrder + 1) % NUM_ORDERS;
+	else if (vol) { sv.volume = (sv.volume + 1) % NUM_VOLUMES; musicVolume(sv.volume); }
+	else if (back) { screen = jukeFrom; saveWrite(); }
 }
 
 static void drawEndless(void) {
@@ -636,7 +746,7 @@ static void drawOptions(void) {
 	toggle(54, "Auto X", "Cross out cells blocked by a cat", &sv.autoX, "On", "Off");
 	toggle(100, "Tap an X to", sv.cycle ? "Any second tap places the cat" : "Quick double-tap places the cat", &sv.cycle, "Cat", "Clear");
 	u8 snd = !sv.muted;
-	toggle(146, "Sound", "Meows and jingles", &snd, "On", "Off");
+	toggle(146, "Sound effects", "Meows and jingles", &snd, "On", "Off");
 	sv.muted = !snd; audioMuted = sv.muted;
 	if (button(110, 200, 100, 30, PEACH, -1, "Done") || (kDown & KEY_B)) { g.p = NULL; screen = SC_TITLE; }
 }
@@ -688,6 +798,10 @@ int main(void) {
 	aptHook(&hook, onApt, NULL);
 	audioMuted = sv.muted;
 	audioInit();
+	musicInit();
+	musicTrack = sv.song; musicOrder = sv.order;
+	musicVolume(sv.volume);
+	if (!sv.musicOff) musicPlay(sv.song);
 	hidSetRepeatParameters(16, 6);
 	mood = sprites_big_normal_idx;
 	u64 t0 = osGetTime();
@@ -704,6 +818,7 @@ int main(void) {
 		double dt = now - prev; prev = now;
 		if (screen == SC_GAME && g.status == ST_PLAY && dt < 1) g.time += dt; // ignore time spent asleep
 
+		musicUpdate();
 		C2D_TextBufClear(tbuf);
 		C3D_FrameBegin(C3D_FRAME_SYNCDRAW);
 		C2D_TargetClear(bot, MINT);
@@ -716,12 +831,14 @@ int main(void) {
 			case SC_HELP: drawHelp(); break;
 			case SC_ENDLESS: drawEndless(); break;
 			case SC_MAKING: drawMaking(); break;
+			case SC_JUKEBOX: drawJukebox(); break;
 		}
 		drawTop();
 		C3D_FrameEnd(0);
 	}
 	aptUnhook(&hook);
 	saveWrite();
+	musicExit();
 	audioExit();
 	C2D_TextBufDelete(tbuf);
 	C2D_FontFree(font);

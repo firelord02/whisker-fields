@@ -109,6 +109,61 @@ def reset(d, u):
 def menu(d, u):
     for y in (18, 43, 68): d.rounded_rectangle([14 * u, y * u, 86 * u, (y + 14) * u], 6 * u, fill='white')
 
+def poly(d, u, pts): d.polygon([(x * u, y * u) for x, y in pts], fill='white')
+def bar(d, u, x0, y0, x1, y1): d.rounded_rectangle([x0 * u, y0 * u, x1 * u, y1 * u], 5 * u, fill='white')
+def play(d, u): poly(d, u, [(22, 10), (22, 90), (90, 50)])
+def pause(d, u): bar(d, u, 18, 12, 42, 88); bar(d, u, 58, 12, 82, 88)
+def nxt(d, u): poly(d, u, [(10, 14), (10, 86), (68, 50)]); bar(d, u, 70, 14, 88, 86)
+def prev(d, u): poly(d, u, [(90, 14), (90, 86), (32, 50)]); bar(d, u, 12, 14, 30, 86)
+def order(d, u):
+    for y in (18, 43, 68): bar(d, u, 6, y, 54, y + 14)
+    bar(d, u, 71, 14, 83, 70); poly(d, u, [(58, 62), (96, 62), (77, 92)])
+def shuffle(d, u):
+    for a, b in ((26, 74), (74, 26)):
+        d.line([(6 * u, a * u), (26 * u, a * u), (56 * u, b * u), (74 * u, b * u)], fill='white', width=int(12 * u), joint='curve')
+        poly(d, u, [(70, b - 20), (70, b + 20), (97, b)])
+def repeat(d, u):
+    d.arc([14 * u, 14 * u, 86 * u, 86 * u], 300, 240, fill='white', width=int(12 * u)); poly(d, u, [(46, 0), (46, 40), (78, 20)])
+    bar(d, u, 44, 48, 56, 72)
+def speaker(d, u):
+    bar(d, u, 6, 34, 30, 66); poly(d, u, [(22, 40), (54, 12), (54, 88), (22, 60)])
+    for r in (16, 34): d.arc([(54 - r) * u, (50 - r) * u, (54 + r) * u, (50 + r) * u], 315, 45, fill='white', width=int(10 * u))
+def back(d, u): poly(d, u, [(6, 50), (50, 12), (50, 88)]); bar(d, u, 44, 38, 92, 62)
+def helpq(d, u):
+    d.arc([24 * u, 8 * u, 76 * u, 58 * u], 180, 80, fill='white', width=int(14 * u)); bar(d, u, 43, 46, 57, 70); d.ellipse([41 * u, 78 * u, 59 * u, 96 * u], fill='white')
+def gear(d, u):
+    for i in range(8):
+        a = i * math.pi / 4; c, s = math.cos(a), math.sin(a)
+        poly(d, u, [(50 + r * c - o * s, 50 + r * s + o * c) for r, o in ((28, -11), (46, -8), (46, 8), (28, 11))])
+    d.ellipse([18 * u, 18 * u, 82 * u, 82 * u], fill='white'); d.ellipse([36 * u, 36 * u, 64 * u, 64 * u], fill=(0, 0, 0, 0))
+def note(d, u):
+    d.ellipse([8 * u, 62 * u, 42 * u, 90 * u], fill='white'); d.ellipse([56 * u, 54 * u, 90 * u, 82 * u], fill='white')
+    bar(d, u, 32, 16, 42, 78); bar(d, u, 80, 8, 90, 70); poly(d, u, [(32, 16), (90, 6), (90, 26), (32, 36)])
+
+def jukebox(w, h, small=False):
+    """A round-topped jukebox with cat ears, a record behind the glass and a speaker grille."""
+    im = canvas(w, h); d = ImageDraw.Draw(im); u = w * S / 100; H = h * S / u; lw = 7 if small else 3.4
+    def shell(m, top, col):  # arch on top of a box, m in from the edge
+        r = 50 - m
+        d.pieslice([m * u, top * u, (100 - m) * u, (top + 2 * r) * u], 180, 360, fill=col); d.rectangle([m * u, (top + r) * u, (100 - m) * u, (H - m + 2) * u], fill=col)
+    for s in (-1, 1):
+        ear = [(50 + s * 41, 40), (50 + s * 42, 3), (50 + s * 12, 18)]
+        P = [(x * u, y * u) for x, y in ear]
+        d.polygon(P, fill='#EE8093'); d.line(P + P[:2], fill=INK, width=int(lw * u), joint='curve')
+    top = 10
+    shell(4, top, INK); shell(4 + lw, top + lw, '#EE8093')
+    shell(13, top + 9, INK if small else '#FFD75E'); shell(19 if not small else 15, top + (15 if not small else 11), '#FFF1DE')
+    cy = top + 47
+    d.ellipse([24 * u, (cy - 26) * u, 76 * u, (cy + 26) * u], fill=INK)
+    if not small:
+        for r in (22, 18): d.ellipse([(50 - r) * u, (cy - r) * u, (50 + r) * u, (cy + r) * u], outline='#86604E', width=int(1.2 * u))
+    d.ellipse([(50 - 11) * u, (cy - 11) * u, 61 * u, (cy + 11) * u], fill='#F9B4C0'); d.ellipse([47 * u, (cy - 3) * u, 53 * u, (cy + 3) * u], fill=INK)
+    y = cy + 31
+    d.rectangle([4 * u, y * u, 96 * u, (H - 3) * u], fill=INK); d.rectangle([(4 + lw) * u, (y + lw) * u, (96 - lw) * u, (H - 3 - lw) * u], fill='#CFC0F5')
+    if not small:
+        for i in range(5): d.rounded_rectangle([(20 + i * 13) * u, (y + 10) * u, (28 + i * 13) * u, (H - 13) * u], 4 * u, fill=INK)
+    return down(im)
+
 def dots(d, w, h, step, r, u=1):
     for j in range(-1, h // step + 2):
         for i in range(-1, w // step + 2):
@@ -136,7 +191,9 @@ def main():
     im = canvas(330, 58); d = ImageDraw.Draw(im); d.text((165 * S, 29 * S), 'Whisker Fields', font=f, fill=INK, anchor='mm', stroke_width=5 * S, stroke_fill='white')
     d.text((165 * S, 29 * S), 'Whisker Fields', font=f, fill=INK, anchor='mm'); out('logo', down(im))
     out('star_s', glyph(11, star)); out('dot', glyph(13, dotg))
-    for nm, f in (('undo', undo), ('bulb', bulb), ('reset', reset), ('menu', menu)): out('i_' + nm, glyph(20, f))
+    for nm, f in (('undo', undo), ('bulb', bulb), ('reset', reset), ('menu', menu), ('play', play), ('pause', pause), ('next', nxt), ('prev', prev), ('order', order), ('shuffle', shuffle),
+                  ('repeat', repeat), ('volume', speaker), ('back', back), ('help', helpq), ('gear', gear), ('note', note)): out('i_' + nm, glyph(20, f))
+    out('juke', jukebox(116, 158)); out('juke_s', jukebox(24, 28, True))
     open('gfx/sprites.t3s', 'w').write('--atlas -f rgba8888 -z auto\n' + ''.join(f'{n}.png\n' for n in names))
 
     im = canvas(48); d = ImageDraw.Draw(im); d.rectangle([0, 0, 48 * S, 48 * S], fill=MINT); dots(d, 48, 48, 16, 1.8, S)

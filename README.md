@@ -10,8 +10,17 @@ A cat logic puzzle for the Nintendo 3DS. Every color, row and column gets exactl
 | Place a cat | Double-tap | A twice, quickly |
 | Clear an X or a cat | Tap it | A |
 | Undo / Hint / Levels | Buttons on screen | B / X / START |
+| Jukebox | Jukebox button | SELECT |
 
 A wrong cat costs one of three hearts. X marks are your own notes, so a wrong one costs nothing. Options turn hearts and sound on or off, cross out blocked cells for you (off by default), or let a slow second tap place the cat too.
+
+## Jukebox
+
+The jukebox plays six lofi songs by Purrple Cat and HoliznaCC0. Tap a song to play it, or use Prev, Pause and Next. You can play them in order, shuffled, or repeat one song, at three volumes. The game clock stops while the jukebox is open.
+
+| Prev / Next | Play or pause | Order | Volume | Back |
+|---|---|---|---|---|
+| L / R | START | X | Y | B |
 
 ## Install
 
@@ -38,7 +47,7 @@ On the 3DS, progress is saved in `/3ds/whisker-fields/` on the SD card. Sound ne
 
 ## Build
 
-Needs devkitARM with libctru, citro2d and tex3ds, plus makerom and bannertool for the CIA.
+Needs devkitARM with libctru, citro2d, opusfile (3ds-opusfile) and tex3ds, plus makerom and bannertool for the CIA.
 
     make cia      # 3dsx and cia
     python3 web/build.py   # laptop version, needs emcc
@@ -47,5 +56,7 @@ Needs devkitARM with libctru, citro2d and tex3ds, plus makerom and bannertool fo
     make art      # redraws the sprites
 
 ## Credits
+
+Music: "Field Of Fireflies", "Wishing Well" and "Gentle Breeze" by [Purrple Cat](https://purrplecat.com) (CC BY-SA 3.0), and "Morning Coffee", "Glad To Be Stuck Inside" and "Vintage" by [HoliznaCC0](https://freemusicarchive.org/music/holiznacc0) (CC0). Full credits, licenses and changes are in [MUSIC-CREDITS.md](MUSIC-CREDITS.md).
 
 Made for Aidan with Claude: code, levels and art are AI-generated. The font is Fredoka (SIL Open Font License, see `gfx/Fredoka-LICENSE.txt`).

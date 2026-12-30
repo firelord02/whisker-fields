@@ -7,8 +7,7 @@
 
 #define RATE 22050
 #define PI2 6.2831853f
-static bool ready;
-bool audioMuted;
+bool audioReady, audioMuted;
 static ndspWaveBuf wb[8];
 static s16 *data[SND_COUNT];
 static int len[SND_COUNT];
@@ -59,7 +58,7 @@ static void make(int id, float dur) {
 
 void audioInit(void) {
 	if (R_FAILED(ndspInit())) return;
-	ready = true;
+	audioReady = true;
 	ndspSetOutputMode(NDSP_OUTPUT_STEREO);
 	static const float dur[SND_COUNT] = {.05f, .05f, .06f, .5f, .4f, 1.1f, 1.3f};
 	for (int i = 0; i < SND_COUNT; i++) make(i, dur[i]);
@@ -75,7 +74,7 @@ void audioInit(void) {
 
 void audioPlay(int s) {
 	static int next;
-	if (!ready || audioMuted || !data[s]) return;
+	if (!audioReady || audioMuted || !data[s]) return;
 	int c = next++ & 7;
 	ndspChnWaveBufClear(c);
 	memset(&wb[c], 0, sizeof wb[c]);
@@ -85,7 +84,7 @@ void audioPlay(int s) {
 }
 
 void audioExit(void) {
-	if (!ready) return;
+	if (!audioReady) return;
 	ndspExit();
 	for (int i = 0; i < SND_COUNT; i++) if (data[i]) linearFree(data[i]);
 }

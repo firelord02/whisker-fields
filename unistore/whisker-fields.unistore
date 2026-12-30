@@ -9,7 +9,7 @@
   "sheetURL": "https://raw.githubusercontent.com/firelord02/whisker-fields/main/unistore/whisker-fields.t3x",
   "bg_index": -1,
   "bg_sheet": -1,
-  "revision": 4,
+  "revision": 5,
   "version": 3
  },
  "storeContent": [
@@ -17,7 +17,7 @@
    "info": {
     "title": "Whisker Fields",
     "author": "Aidan",
-    "version": "v1.2.1",
+    "version": "v1.3.0",
     "category": [
      "game"
     ],
@@ -32,14 +32,14 @@
      1034869
     ],
     "llm_generation": "yes",
-    "last_updated": "2026-12-30 at 02:24 (UTC)",
+    "last_updated": "2026-12-30 at 22:49 (UTC)",
     "installed_files": [
      "%3DSX%/whisker-fields.3dsx"
     ],
     "screenshots": []
    },
    "whisker-fields.cia": {
-    "size": "1084 KiB",
+    "size": "7824 KiB",
     "script": [
      {
       "type": "downloadFile",
@@ -57,7 +57,7 @@
     ]
    },
    "whisker-fields.3dsx": {
-    "size": "958 KiB",
+    "size": "7690 KiB",
     "script": [
      {
       "type": "downloadFile",
