@@ -16,7 +16,7 @@ void gameStart(Game *g, const Puzzle *p, Rules r) {
 	memset(g, 0, sizeof *g);
 	g->p = p; g->rules = r;
 	g->hearts = MAX_HEARTS;
-	g->lastCell = g->wrongCell = g->strokeMode = -1;
+	g->lastCell = g->wrongCell = g->missCell = g->pending = g->strokeMode = -1;
 }
 
 bool gameCovered(const Game *g, int c) {
@@ -55,8 +55,36 @@ static int place(Game *g, int c) {
 	return EV_WON;
 }
 
+static int wrongX(Game *g, int c) {
+	g->mark[c] = M_NONE;
+	g->missCell = c;
+	g->pending = g->lastCell = g->strokeMode = -1;
+	g->mistakes++;
+	if (--g->hearts <= 0) { g->hearts = 0; g->status = ST_LOST; return EV_LOST; }
+	return EV_WRONGX;
+}
+
+int gameSettle(Game *g, int except) {
+	int c = g->pending;
+	if (g->status != ST_PLAY || c < 0 || c == except) return EV_NONE;
+	if (g->undoCount) g->undoCount--; // that undo step would change nothing
+	return wrongX(g, c);
+}
+
+int gameTick(Game *g, double now) {
+	// in cycle mode a slow second tap still places the cat, so wait for the next move
+	return !g->rules.cycle && now - g->lastTap >= DOUBLE_TAP ? gameSettle(g, -1) : EV_NONE;
+}
+
+void gameDropWrongX(Game *g) {
+	for (int c = 0; g->rules.hearts && c < g->p->n * g->p->n; c++)
+		if (g->mark[c] == M_X && isSol(g->p, c)) g->mark[c] = M_NONE;
+}
+
 int gameTouch(Game *g, int c, double now) {
 	if (g->status != ST_PLAY) return EV_NONE;
+	if (gameSettle(g, c) == EV_LOST) return EV_LOST;
+	g->pending = -1;
 	bool dbl = c == g->lastCell && now - g->lastTap < DOUBLE_TAP;
 	g->lastCell = -1;
 	g->strokeMode = -1;
@@ -82,23 +110,27 @@ int gameTouch(Game *g, int c, double now) {
 	g->strokeMode = g->mark[c];
 	g->lastCell = c;
 	g->lastTap = now;
+	if (g->rules.hearts && g->mark[c] == M_X && isSol(g->p, c)) g->pending = c;
 	return g->mark[c] == M_X ? EV_MARK : EV_UNMARK;
 }
 
 int gameSwipe(Game *g, int c) {
 	if (g->status != ST_PLAY || g->strokeMode < 0) return EV_NONE;
+	int late = gameSettle(g, c); // the swipe began on a cat's cell
+	if (late) return late;
 	if (g->mark[c] == M_CAT || g->mark[c] == g->strokeMode) return EV_NONE;
 	if (g->rules.autoX && gameCovered(g, c)) return EV_NONE;
 	if (!g->strokePushed) { push(g); g->strokePushed = true; }
 	g->lastCell = -1;
 	g->mark[c] = g->strokeMode;
+	if (g->rules.hearts && g->strokeMode == M_X && isSol(g->p, c)) return wrongX(g, c);
 	return g->strokeMode == M_X ? EV_MARK : EV_UNMARK;
 }
 
 bool gameUndo(Game *g) {
 	if (g->status != ST_PLAY || !g->undoCount) return false;
 	memcpy(g->mark, g->undo[--g->undoCount], MAXC);
-	g->lastCell = g->strokeMode = -1;
+	g->lastCell = g->strokeMode = g->pending = -1;
 	return true;
 }
 
@@ -132,6 +164,19 @@ bool gameHint(const Game *g, Hint *h) {
 	Step s;
 	if (!findStep(p, st, T_TRIPLE, &s)) return false;
 	h->active = true;
+	if (!g->rules.autoX) {
+		// The step may rest on cells a cat blocks that the player has not crossed out yet.
+		bool need = false;
+		for (int c = 0; c < N; c++) if (g->mark[c] == M_NONE && gameCovered(g, c)) {
+			h->elim[c] = 1;
+			for (int f = 0; f < N && !need; f++) need = s.focus[f] && unitOf(p, s.kindA, f) == unitOf(p, s.kindA, c);
+		}
+		if (need) {
+			for (int c = 0; c < N; c++) h->focus[c] = g->mark[c] == M_CAT;
+			snprintf(h->text, sizeof h->text, "Your cats block their row, column, color and every cell around them. Cross out the red cells.");
+			return true;
+		}
+	}
 	h->cell = s.place;
 	memcpy(h->elim, s.elim, MAXC);
 	memcpy(h->focus, s.focus, MAXC);

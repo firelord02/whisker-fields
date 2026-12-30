@@ -1,6 +1,6 @@
 # Whisker Fields
 
-A cat logic puzzle for the Nintendo 3DS. Every color, row and column gets exactly one cat, and no two cats may touch, not even at a corner. There are 300 levels in five difficulty groups, from 5x5 to 10x10. Endless mode makes a new 10x10 puzzle each time and keeps your five best times. Each hint or wrong cat adds 30 seconds. Every puzzle has a single solution that you can reach by logic, without guessing.
+A cat logic puzzle for the Nintendo 3DS. Every color, row and column gets exactly one cat, and no two cats may touch, not even at a corner. There are 300 levels in five difficulty groups, from 5x5 to 10x10. Endless mode makes a new 10x10 puzzle each time and keeps your five best times. Each hint or mistake adds 30 seconds. Every puzzle has a single solution that you can reach by logic, without guessing.
 
 ## Controls
 
@@ -11,7 +11,7 @@ A cat logic puzzle for the Nintendo 3DS. Every color, row and column gets exactl
 | Clear an X or a cat | Tap it | A |
 | Undo / Hint / Levels | Buttons on screen | B / X / START |
 
-A wrong cat costs one of three hearts. Options turn off hearts, automatic X marks and sound, or let a slow second tap place the cat too.
+A wrong cat or a wrong X costs one of three hearts. A double-tap on the right cell is never counted as a wrong X. Options turn hearts and sound on or off, cross out blocked cells for you (off by default), or let a slow second tap place the cat too.
 
 ## Install
 
